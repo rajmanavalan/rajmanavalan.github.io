@@ -108,14 +108,49 @@ input:checked+.slider:before { transform:translateX(20px);}
 .actions a {padding:6px 10px;border-radius:6px;border:1px solid rgba(0,0,0,0.06);background:white;color:var(--primary);font-weight:600;text-decoration:none;}
 .actions a:hover {background:#f0f9ff;}
 /* multiple entry */
-.multiple-entry-grid { display:grid; grid-template-columns:minmax(120px, 0.28fr) minmax(180px, 1fr) minmax(150px, 0.35fr); border:1px solid #dfe7ef; border-radius:8px; overflow:hidden; }
-.multiple-entry-grid .multiple-entry-key,
-.multiple-entry-grid .multiple-entry-header { background:#f8fafc; font-weight:700; color:#334155; }
-.multiple-entry-grid .multiple-entry-header { background:#eef4fa; }
-.multiple-entry-grid > div { padding:9px 12px; border-bottom:1px solid #e7edf4; border-right:1px solid #e7edf4; overflow-wrap:anywhere; }
-.multiple-entry-grid > div:nth-child(3n) { border-right:none; }
-.multiple-entry-grid > div:nth-last-child(-n+3) { border-bottom:none; }
-@media (max-width: 700px) { .multiple-entry-grid { grid-template-columns:minmax(100px, 0.35fr) minmax(140px, 1fr); } }
+.multiple-entry-grid { border:1px solid #dfe7ef; border-radius:8px; overflow:hidden; }
+.multiple-entry-header,
+.multiple-entry-row { display:grid; grid-template-columns:minmax(120px, 0.28fr) minmax(180px, 1fr) minmax(150px, 0.35fr); }
+.multiple-entry-header > div { background:#eef4fa; padding:9px 12px; font-weight:700; color:#334155; border-right:1px solid #dfe7ef; }
+.multiple-entry-header > div:last-child { border-right:none; }
+.multiple-entry-row > div { padding:9px 12px; border-top:1px solid #e7edf4; border-right:1px solid #e7edf4; overflow-wrap:anywhere; }
+.multiple-entry-row > div:first-child { background:#f8fafc; font-weight:700; color:#334155; }
+.multiple-entry-row > div:last-child { border-right:none; }
+@media (max-width: 700px) {
+  .multiple-entry-grid { border:0; overflow:visible; }
+  .multiple-entry-header { display:none; }
+  .multiple-entry-row {
+    display:grid;
+    grid-template-columns:1fr;
+    gap:8px;
+    margin-bottom:12px;
+    padding:10px;
+    border:1px solid #dfe7ef;
+    border-radius:8px;
+    background:#fff;
+  }
+  .multiple-entry-row:last-child { margin-bottom:0; }
+  .multiple-entry-row > div,
+  .multiple-entry-row > div:first-child,
+  .multiple-entry-row > div:last-child {
+    border:0;
+    border-radius:6px;
+    background:#f8fafc;
+    padding:8px 10px;
+  }
+  .multiple-entry-row > .multiple-entry-key::before,
+  .multiple-entry-row > .multiple-entry-value::before,
+  .multiple-entry-row > .multiple-entry-datetime::before {
+    display:block;
+    margin-bottom:4px;
+    color:#64748b;
+    font-size:12px;
+    font-weight:700;
+  }
+  .multiple-entry-row > .multiple-entry-key::before { content:"Key"; }
+  .multiple-entry-row > .multiple-entry-value::before { content:"Value"; }
+  .multiple-entry-row > .multiple-entry-datetime::before { content:"Date & Time"; }
+}
 </style>
 </head>
 <body>
@@ -760,7 +795,7 @@ function formatMultipleEntryGrid(value) {
     }
 
     if (entries.length === 0) {
-        return `<div class="multiple-entry-grid"><div class="multiple-entry-key">No entries</div><div>—</div><div>—</div></div>`;
+        return `<div class="multiple-entry-grid"><div class="multiple-entry-row"><div class="multiple-entry-key">No entries</div><div class="multiple-entry-value">—</div><div class="multiple-entry-datetime">—</div></div></div>`;
     }
 
     const formatEntryDateTime = dateTime => {
@@ -770,13 +805,17 @@ function formatMultipleEntryGrid(value) {
     };
 
     return `<div class="multiple-entry-grid">
-        <div class="multiple-entry-header">Key</div>
-        <div class="multiple-entry-header">Value</div>
-        <div class="multiple-entry-header">Date &amp; Time</div>
+        <div class="multiple-entry-header">
+            <div>Key</div>
+            <div>Value</div>
+            <div>Date &amp; Time</div>
+        </div>
         ${entries.map(entry => `
-            <div class="multiple-entry-key">${escapeHtml(entry.key ?? entry.topic ?? "")}</div>
-            <div>${escapeHtml(entry.value || "")}</div>
-            <div>${formatEntryDateTime(entry.dateTime || entry.datetime)}</div>
+            <div class="multiple-entry-row">
+                <div class="multiple-entry-key">${escapeHtml(entry.key ?? entry.topic ?? "")}</div>
+                <div class="multiple-entry-value">${escapeHtml(entry.value || "")}</div>
+                <div class="multiple-entry-datetime">${formatEntryDateTime(entry.dateTime || entry.datetime)}</div>
+            </div>
         `).join("")}
     </div>`;
 } 
