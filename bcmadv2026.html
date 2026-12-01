@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -31,6 +30,9 @@
     input:checked + .slider { background-color: #4caf50; }
     input:checked + .slider:before { transform: translateX(20px); }
     .formula-extra { display:flex; align-items:center; gap:6px; margin-top:4px; }
+    .multiple-entry-editor { width:100%; min-width:520px; }
+    .multiple-entry-editor table { margin-top:6px; }
+    .multiple-entry-editor input { width:100%; box-sizing:border-box; }
 
   /*pop up*/
 
@@ -355,7 +357,7 @@
 
     function getTypeOptions(selected) {
       const types = [
-        "text","html","wordcloud","boolean","int","chartfloat","float","percentage","formula","slider","timeline","duration","severity","rag","trend","dr"
+        "text","html","wordcloud","boolean","int","chartfloat","float","percentage","formula","slider","timeline","duration","severity","rag","trend","dr","multipleentry"
       ];
       return types.map(t=>{
         const label = t === "dr" ? "DR" : t[0].toUpperCase()+t.slice(1);
@@ -478,6 +480,8 @@
             <option value="disabled" ${selected === "disabled" ? "selected" : ""}>DR Disabled</option>
           </select>`;
         }
+        case "multipleentry":
+          return getMultipleEntryField(value);
     // ...existing cases...
         default:
           return `<textarea rows="2">${value||""}</textarea>`;
@@ -593,6 +597,13 @@ function addActivityStatus(
       else if (type === "formula") {
         value = valueField.querySelector("textarea").value;
         showChart = valueField.querySelector(".formula-extra input[type=checkbox]").checked;
+      }
+      else if (type === "multipleentry") {
+        value = Array.from(valueField.querySelectorAll("tbody tr")).map(row => ({
+          key: row.querySelector(".multiple-key")?.value || "",
+          value: row.querySelector(".multiple-value")?.value || "",
+          dateTime: row.querySelector(".multiple-datetime")?.value || ""
+        })).filter(entry => entry.key || entry.value || entry.dateTime);
       }
       else if( type === "severity" || type === "rag" || type === "trend" || type === "dr"){
         value = valueField.querySelector("select").value;
@@ -862,6 +873,76 @@ function addActivityStatus(
       alert("✅ HTML copied to clipboard!");
     });
   }
+
+  function parseMultipleEntries(value) {
+      if (Array.isArray(value)) return value;
+      if (typeof value !== "string" || !value.trim()) return [];
+      try {
+        const parsed = JSON.parse(value);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (error) {
+        return value.split("\n").filter(row => row.trim()).map(row => {
+          const parts = row.split("|");
+          return {
+            key: (parts[0] || "").trim(),
+            value: (parts[1] || "").trim(),
+            dateTime: (parts[2] || "").trim()
+          };
+        });
+      }
+    }
+
+    function getMultipleEntryField(value) {
+      const entries = parseMultipleEntries(value);
+      if (entries.length === 0) entries.push({ key: "", value: "", dateTime: "" });
+      const rows = entries.map((entry, index) => `
+        <tr>
+          <td><input type="text" class="multiple-key" value="${escapeEditorAttribute(entry.key ?? entry.topic)}" placeholder="Key"></td>
+          <td><input type="text" class="multiple-value" value="${escapeEditorAttribute(entry.value)}" placeholder="Value"></td>
+          <td><input type="datetime-local" class="multiple-datetime" value="${escapeEditorAttribute(entry.dateTime || entry.datetime)}"></td>
+          <td><button type="button" onclick="removeMultipleEntryRow(this)">X</button></td>
+        </tr>`).join("");
+      return `<div class="multiple-entry-editor">
+        <table>
+          <thead><tr><th>Key</th><th>Value</th><th>Date &amp; Time</th><th></th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <button type="button" onclick="addMultipleEntryRow(this)">+ Add Entry</button>
+      </div>`;
+    }
+
+    function escapeEditorAttribute(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function addMultipleEntryRow(button) {
+      const tbody = button.parentElement.querySelector("tbody");
+      const row = document.createElement("tr");
+      row.innerHTML = `
+        <td><input type="text" class="multiple-key" placeholder="Key"></td>
+        <td><input type="text" class="multiple-value" placeholder="Value"></td>
+        <td><input type="datetime-local" class="multiple-datetime"></td>
+        <td><button type="button" onclick="removeMultipleEntryRow(this)">X</button></td>`;
+      tbody.appendChild(row);
+    }
+
+    function removeMultipleEntryRow(button) {
+      const tbody = button.closest("tbody");
+      button.closest("tr").remove();
+      if (!tbody.querySelector("tr")) {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td><input type="text" class="multiple-key" placeholder="Key"></td>
+          <td><input type="text" class="multiple-value" placeholder="Value"></td>
+          <td><input type="datetime-local" class="multiple-datetime"></td>
+          <td><button type="button" onclick="removeMultipleEntryRow(this)">X</button></td>`;
+        tbody.appendChild(row);
+      }
+    }
   </script>
   <footer style="text-align: center; padding: 10px 0; font-size: 14px; color: #555;">
     &copy; 2025 Rajesh Manavalan. All rights reserved.
