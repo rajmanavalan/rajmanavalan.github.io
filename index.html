@@ -110,12 +110,18 @@ input:checked+.slider:before { transform:translateX(20px);}
 /* multiple entry */
 .multiple-entry-grid { border:1px solid #dfe7ef; border-radius:8px; overflow:hidden; }
 .multiple-entry-header,
-.multiple-entry-row { display:grid; grid-template-columns:minmax(120px, 0.28fr) minmax(180px, 1fr) minmax(150px, 0.35fr); }
+.multiple-entry-row { display:grid; grid-template-columns:minmax(120px, 0.28fr) minmax(180px, 1fr) minmax(100px, 0.22fr) minmax(150px, 0.35fr); }
 .multiple-entry-header > div { background:#eef4fa; padding:9px 12px; font-weight:700; color:#334155; border-right:1px solid #dfe7ef; }
 .multiple-entry-header > div:last-child { border-right:none; }
 .multiple-entry-row > div { padding:9px 12px; border-top:1px solid #e7edf4; border-right:1px solid #e7edf4; overflow-wrap:anywhere; }
 .multiple-entry-row > div:first-child { background:#f8fafc; font-weight:700; color:#334155; }
 .multiple-entry-row > div:last-child { border-right:none; }
+.multiple-entry-rag { text-align:center; }
+.multiple-rag-badge { display:inline-block; min-width:48px; padding:5px 10px; border-radius:999px; color:#fff; font-size:12px; font-weight:700; text-align:center; text-transform:uppercase; }
+.multiple-rag-badge.red { background:#dc2626; }
+.multiple-rag-badge.orange { background:#f97316; }
+.multiple-rag-badge.amber { background:#f59e0b; color:#0f172a; }
+.multiple-rag-badge.green { background:#16a34a; }
 @media (max-width: 700px) {
   .multiple-entry-grid { border:0; overflow:visible; }
   .multiple-entry-header { display:none; }
@@ -140,6 +146,7 @@ input:checked+.slider:before { transform:translateX(20px);}
   }
   .multiple-entry-row > .multiple-entry-key::before,
   .multiple-entry-row > .multiple-entry-value::before,
+  .multiple-entry-row > .multiple-entry-rag::before,
   .multiple-entry-row > .multiple-entry-datetime::before {
     display:block;
     margin-bottom:4px;
@@ -149,6 +156,7 @@ input:checked+.slider:before { transform:translateX(20px);}
   }
   .multiple-entry-row > .multiple-entry-key::before { content:"Key"; }
   .multiple-entry-row > .multiple-entry-value::before { content:"Value"; }
+  .multiple-entry-row > .multiple-entry-rag::before { content:"RAG"; }
   .multiple-entry-row > .multiple-entry-datetime::before { content:"Date & Time"; }
 }
 </style>
@@ -774,7 +782,7 @@ function formatStatusHistory(statusActivities) {
     }).join('');
 }
 
-// Format a multipleentry value as a three-column key/value/datetime grid.
+// Format a multipleentry value as a four-column key/value/RAG/datetime grid.
 function formatMultipleEntryGrid(value) {
     let entries = Array.isArray(value) ? value : [];
 
@@ -795,8 +803,15 @@ function formatMultipleEntryGrid(value) {
     }
 
     if (entries.length === 0) {
-        return `<div class="multiple-entry-grid"><div class="multiple-entry-row"><div class="multiple-entry-key">No entries</div><div class="multiple-entry-value">—</div><div class="multiple-entry-datetime">—</div></div></div>`;
+        return `<div class="multiple-entry-grid"><div class="multiple-entry-row"><div class="multiple-entry-key">No entries</div><div class="multiple-entry-value">—</div><div class="multiple-entry-rag">—</div><div class="multiple-entry-datetime">—</div></div></div>`;
     }
+
+    const formatEntryRag = entry => {
+        let rag = String(entry.rag || entry.status || "").toLowerCase();
+        if (rag === "amber") rag = "orange";
+        if (!["red", "orange", "green"].includes(rag)) return "—";
+        return `<span class="multiple-rag-badge ${rag}">${rag}</span>`;
+    };
 
     const formatEntryDateTime = dateTime => {
         if (!dateTime) return "—";
@@ -808,12 +823,14 @@ function formatMultipleEntryGrid(value) {
         <div class="multiple-entry-header">
             <div>Key</div>
             <div>Value</div>
+            <div>RAG</div>
             <div>Date &amp; Time</div>
         </div>
         ${entries.map(entry => `
             <div class="multiple-entry-row">
                 <div class="multiple-entry-key">${escapeHtml(entry.key ?? entry.topic ?? "")}</div>
                 <div class="multiple-entry-value">${escapeHtml(entry.value || "")}</div>
+                <div class="multiple-entry-rag">${formatEntryRag(entry)}</div>
                 <div class="multiple-entry-datetime">${formatEntryDateTime(entry.dateTime || entry.datetime)}</div>
             </div>
         `).join("")}

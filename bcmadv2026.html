@@ -30,9 +30,10 @@
     input:checked + .slider { background-color: #4caf50; }
     input:checked + .slider:before { transform: translateX(20px); }
     .formula-extra { display:flex; align-items:center; gap:6px; margin-top:4px; }
-    .multiple-entry-editor { width:100%; min-width:520px; }
+    .multiple-entry-editor { width:100%; min-width:620px; }
     .multiple-entry-editor table { margin-top:6px; }
-    .multiple-entry-editor input { width:100%; box-sizing:border-box; }
+    .multiple-entry-editor input,
+    .multiple-entry-editor select { width:100%; box-sizing:border-box; }
 
   /*pop up*/
 
@@ -602,8 +603,9 @@ function addActivityStatus(
         value = Array.from(valueField.querySelectorAll("tbody tr")).map(row => ({
           key: row.querySelector(".multiple-key")?.value || "",
           value: row.querySelector(".multiple-value")?.value || "",
+          rag: row.querySelector(".multiple-rag")?.value || "",
           dateTime: row.querySelector(".multiple-datetime")?.value || ""
-        })).filter(entry => entry.key || entry.value || entry.dateTime);
+        })).filter(entry => entry.key || entry.value || entry.rag || entry.dateTime);
       }
       else if( type === "severity" || type === "rag" || type === "trend" || type === "dr"){
         value = valueField.querySelector("select").value;
@@ -894,17 +896,26 @@ function addActivityStatus(
 
     function getMultipleEntryField(value) {
       const entries = parseMultipleEntries(value);
-      if (entries.length === 0) entries.push({ key: "", value: "", dateTime: "" });
-      const rows = entries.map((entry, index) => `
+      if (entries.length === 0) entries.push({ key: "", value: "", rag: "", dateTime: "" });
+      const rows = entries.map((entry, index) => {
+        const selectedRag = String(entry.rag || entry.status || "").toLowerCase() === "amber" ? "orange" : String(entry.rag || entry.status || "").toLowerCase();
+        return `
         <tr>
           <td><input type="text" class="multiple-key" value="${escapeEditorAttribute(entry.key ?? entry.topic)}" placeholder="Key"></td>
           <td><input type="text" class="multiple-value" value="${escapeEditorAttribute(entry.value)}" placeholder="Value"></td>
+          <td><select class="multiple-rag">
+            <option value="" ${selectedRag === "" ? "selected" : ""}>Select RAG</option>
+            <option value="red" ${selectedRag === "red" ? "selected" : ""}>Red</option>
+            <option value="orange" ${selectedRag === "orange" ? "selected" : ""}>Orange</option>
+            <option value="green" ${selectedRag === "green" ? "selected" : ""}>Green</option>
+          </select></td>
           <td><input type="datetime-local" class="multiple-datetime" value="${escapeEditorAttribute(entry.dateTime || entry.datetime)}"></td>
           <td><button type="button" onclick="removeMultipleEntryRow(this)">X</button></td>
-        </tr>`).join("");
+        </tr>`;
+      }).join("");
       return `<div class="multiple-entry-editor">
         <table>
-          <thead><tr><th>Key</th><th>Value</th><th>Date &amp; Time</th><th></th></tr></thead>
+          <thead><tr><th>Key</th><th>Value</th><th>RAG</th><th>Date &amp; Time</th><th></th></tr></thead>
           <tbody>${rows}</tbody>
         </table>
         <button type="button" onclick="addMultipleEntryRow(this)">+ Add Entry</button>
@@ -925,6 +936,12 @@ function addActivityStatus(
       row.innerHTML = `
         <td><input type="text" class="multiple-key" placeholder="Key"></td>
         <td><input type="text" class="multiple-value" placeholder="Value"></td>
+        <td><select class="multiple-rag">
+          <option value="">Select RAG</option>
+          <option value="red">Red</option>
+          <option value="orange">Orange</option>
+          <option value="green">Green</option>
+        </select></td>
         <td><input type="datetime-local" class="multiple-datetime"></td>
         <td><button type="button" onclick="removeMultipleEntryRow(this)">X</button></td>`;
       tbody.appendChild(row);
@@ -938,6 +955,12 @@ function addActivityStatus(
         row.innerHTML = `
           <td><input type="text" class="multiple-key" placeholder="Key"></td>
           <td><input type="text" class="multiple-value" placeholder="Value"></td>
+          <td><select class="multiple-rag">
+            <option value="">Select RAG</option>
+            <option value="red">Red</option>
+            <option value="orange">Orange</option>
+            <option value="green">Green</option>
+          </select></td>
           <td><input type="datetime-local" class="multiple-datetime"></td>
           <td><button type="button" onclick="removeMultipleEntryRow(this)">X</button></td>`;
         tbody.appendChild(row);
