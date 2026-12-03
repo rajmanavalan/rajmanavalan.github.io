@@ -122,6 +122,14 @@ input:checked+.slider:before { transform:translateX(20px);}
 .multiple-rag-badge.orange { background:#f97316; }
 .multiple-rag-badge.amber { background:#f59e0b; color:#0f172a; }
 .multiple-rag-badge.green { background:#16a34a; }
+/* multiple entry heatmap */
+.multiple-entry-heatmap-wrap { margin-top:12px; }
+.multiple-entry-heatmap-title { margin:0 0 8px; color:#334155; font-size:13px; }
+.multiple-entry-heatmap { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:0; overflow:hidden; border:1px solid #dfe7ef; border-radius:8px; }
+.multiple-entry-heat-cell { min-height:82px; border:0; border-right:1px solid rgba(255,255,255,.55); border-bottom:1px solid rgba(255,255,255,.55); padding:10px 12px; display:flex; flex-direction:column; justify-content:center; color:#fff; box-shadow:none; }
+.multiple-entry-heat-cell:last-child { border-right:0; }
+.multiple-entry-heat-key { font-size:12px; font-weight:700; overflow-wrap:anywhere; }
+.multiple-entry-heat-value { margin-top:5px; font-size:20px; font-weight:800; }
 @media (max-width: 700px) {
   .multiple-entry-grid { border:0; overflow:visible; }
   .multiple-entry-header { display:none; }
@@ -834,9 +842,46 @@ function formatMultipleEntryGrid(value) {
                 <div class="multiple-entry-datetime">${formatEntryDateTime(entry.dateTime || entry.datetime)}</div>
             </div>
         `).join("")}
-    </div>`;
+    </div>${formatMultipleEntryHeatmap(entries)}`;
 } 
 
+// Format numeric multipleentry values as a heatmap, ordered by each entry's value.
+function formatMultipleEntryHeatmap(entries) {
+    const numericEntries = entries.map(entry => {
+        const numericValue = typeof entry.value === "number"
+            ? entry.value
+            : parseFloat(String(entry.value ?? "").replace(/,/g, ""));
+        return isFinite(numericValue) ? { ...entry, numericValue } : null;
+    }).filter(Boolean);
+
+    if (numericEntries.length === 0) return "";
+
+    const values = numericEntries.map(entry => entry.numericValue);
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+
+    const heatColor = value => {
+        if (min === max) return "hsl(210, 72%, 48%)";
+        const ratio = (value - min) / (max - min);
+        const hue = 210 - (ratio * 210);
+        const saturation = 72;
+        const lightness = 52 - (ratio * 8);
+        return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
+    };
+
+    const heatCells = numericEntries.map(entry => {
+        const key = entry.key ?? entry.topic ?? "Entry";
+        return `<div class="multiple-entry-heat-cell" style="background:${heatColor(entry.numericValue)}" title="${escapeHtml(key)}: ${escapeHtml(entry.numericValue)}">
+            <div class="multiple-entry-heat-key">${escapeHtml(key)}</div>
+            <div class="multiple-entry-heat-value">${escapeHtml(entry.numericValue.toLocaleString())}</div>
+        </div>`;
+    }).join("");
+
+    return `<div class="multiple-entry-heatmap-wrap">
+        <h4 class="multiple-entry-heatmap-title">Numeric Value Heatmap</h4>
+        <div class="multiple-entry-heatmap">${heatCells}</div>
+    </div>`;
+}
 /*download*/
 async function downloadPDF() {
     const { jsPDF } = window.jspdf;
