@@ -200,7 +200,7 @@
     border:1px solid #ccc;
     border-radius:4px;
 }
-</style>
+  </style>
 </head>
 <body>
   <div class="container">
@@ -358,10 +358,10 @@
 
     function getTypeOptions(selected) {
       const types = [
-        "text","html","wordcloud","boolean","int","chartfloat","float","percentage","formula","slider","timeline","duration","severity","rag","trend","dr","multipleentry"
+        "text","html","wordcloud","boolean","int","chartfloat","float","percentage","kpicards","formula","slider","timeline","duration","severity","rag","trend","dr","multipleentry"
       ];
       return types.map(t=>{
-        const label = t === "dr" ? "DR" : t[0].toUpperCase()+t.slice(1);
+        const label = t === "dr" ? "DR" : t === "kpicards" ? "KPI Cards" : t[0].toUpperCase()+t.slice(1);
         return `<option value="${t}" ${t===selected?"selected":""}>${label}</option>`;
       }).join("");
     }
@@ -411,6 +411,8 @@
                     <input type="number" step="0.01" min="0" max="100" value="${value||0}">
                     <span>%</span>
                   </div>`;
+        case "kpicards":
+          return getKpiCardsField(value);
         case "slider":
           return `<input type="range" min="0" max="100" value="${value||50}" oninput="this.nextElementSibling.value=this.value">
                   <output>${value||50}</output>`;
@@ -606,6 +608,14 @@ function addActivityStatus(
           rag: row.querySelector(".multiple-rag")?.value || "",
           dateTime: row.querySelector(".multiple-datetime")?.value || ""
         })).filter(entry => entry.key || entry.value || entry.rag || entry.dateTime);
+      }
+      else if (type === "kpicards") {
+        value = Array.from(valueField.querySelectorAll("tbody tr")).map(row => ({
+          title: row.querySelector(".kpi-title")?.value || "",
+          value: parseFloat(row.querySelector(".kpi-value")?.value) || 0,
+          change: parseFloat(row.querySelector(".kpi-change")?.value) || 0,
+          direction: row.querySelector(".kpi-direction")?.value || "up"
+        })).filter(entry => entry.title || entry.value !== 0 || entry.change !== 0);
       }
       else if( type === "severity" || type === "rag" || type === "trend" || type === "dr"){
         value = valueField.querySelector("select").value;
@@ -963,6 +973,67 @@ function addActivityStatus(
           </select></td>
           <td><input type="datetime-local" class="multiple-datetime"></td>
           <td><button type="button" onclick="removeMultipleEntryRow(this)">X</button></td>`;
+        tbody.appendChild(row);
+      }
+    }
+
+    function parseKpiCards(value) {
+      if (Array.isArray(value)) return value;
+      if (typeof value !== "string" || !value.trim()) return [];
+      try {
+        const parsed = JSON.parse(value);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function getKpiCardsField(value) {
+      const cards = parseKpiCards(value);
+      if (cards.length === 0) cards.push({ title: "", value: 0, change: 0, direction: "up" });
+      const rows = cards.map(card => `
+        <tr>
+          <td><input type="text" class="kpi-title" value="${escapeEditorAttribute(card.title)}" placeholder="Title"></td>
+          <td><input type="number" step="0.01" class="kpi-value" value="${escapeEditorAttribute(card.value ?? 0)}" placeholder="Value"></td>
+          <td><input type="number" step="0.01" min="0" class="kpi-change" value="${escapeEditorAttribute(card.change ?? 0)}" placeholder="Change %"></td>
+          <td><select class="kpi-direction">
+            <option value="up" ${String(card.direction || "up") === "up" ? "selected" : ""}>↑ Up</option>
+            <option value="down" ${String(card.direction || "up") === "down" ? "selected" : ""}>↓ Down</option>
+          </select></td>
+          <td><button type="button" onclick="removeKpiCardRow(this)">X</button></td>
+        </tr>`).join("");
+      return `<div class="multiple-entry-editor">
+        <table>
+          <thead><tr><th>Title</th><th>Value (Float)</th><th>Change (%)</th><th>Direction</th><th></th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <button type="button" onclick="addKpiCardRow(this)">+ Add KPI Card</button>
+      </div>`;
+    }
+
+    function addKpiCardRow(button) {
+      const tbody = button.parentElement.querySelector("tbody");
+      const row = document.createElement("tr");
+      row.innerHTML = `
+        <td><input type="text" class="kpi-title" placeholder="Title"></td>
+        <td><input type="number" step="0.01" class="kpi-value" value="0" placeholder="Value"></td>
+        <td><input type="number" step="0.01" min="0" class="kpi-change" value="0" placeholder="Change %"></td>
+        <td><select class="kpi-direction"><option value="up">↑ Up</option><option value="down">↓ Down</option></select></td>
+        <td><button type="button" onclick="removeKpiCardRow(this)">X</button></td>`;
+      tbody.appendChild(row);
+    }
+
+    function removeKpiCardRow(button) {
+      const tbody = button.closest("tbody");
+      button.closest("tr").remove();
+      if (!tbody.querySelector("tr")) {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td><input type="text" class="kpi-title" placeholder="Title"></td>
+          <td><input type="number" step="0.01" class="kpi-value" value="0" placeholder="Value"></td>
+          <td><input type="number" step="0.01" min="0" class="kpi-change" value="0" placeholder="Change %"></td>
+          <td><select class="kpi-direction"><option value="up">↑ Up</option><option value="down">↓ Down</option></select></td>
+          <td><button type="button" onclick="removeKpiCardRow(this)">X</button></td>`;
         tbody.appendChild(row);
       }
     }

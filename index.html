@@ -65,6 +65,13 @@ input:checked+.slider:before { transform:translateX(20px);}
 .trend.up { color:#16a34a; }
 .trend.down { color:#dc2626; }
 .percentage-pill { display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; background:#dbeafe; color:#1d4ed8; font-weight:700; font-size:12px; margin-right:6px; }
+.kpi-card-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; }
+.kpi-card { background:#fff; border:1px solid #dfe7ef; border-radius:10px; padding:14px; box-shadow:0 4px 12px rgba(15,23,42,.06); }
+.kpi-card-title { color:#64748b; font-size:13px; font-weight:700; }
+.kpi-card-value { margin-top:6px; color:#0f172a; font-size:26px; font-weight:800; }
+.kpi-card-change { display:inline-flex; align-items:center; margin-top:8px; padding:4px 9px; border-radius:999px; font-size:12px; font-weight:800; }
+.kpi-card-change.up { background:#dcfce7; color:#15803d; }
+.kpi-card-change.down { background:#fee2e2; color:#b91c1c; }
 .dr { display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; font-weight:700; font-size:12px; text-transform:uppercase; margin-right:6px; }
 .dr.active { background:#cffafe; color:#0f766e; }
 .dr.standby { background:#fef9c3; color:#92400e; }
@@ -434,6 +441,10 @@ function renderModule(mod,idx){
                     control = formatMultipleEntryGrid(act.value);
                     valueMap[act.keyName] = act.value || [];
                 }
+                else if(act.type === "kpicards"){
+                    control = formatKpiCards(act.value);
+                    valueMap[act.keyName] = act.value || [];
+                }
                 else{
                     control=`<input type="text" value="${act.value||""}" readonly>`;
                 }
@@ -565,6 +576,10 @@ function renderModule(mod,idx){
                         }
                         else if(sa.type === "multipleentry"){
                             subControl = formatMultipleEntryGrid(sa.value);
+                            valueMap[sa.keyName] = sa.value || [];
+                        }
+                        else if(sa.type === "kpicards"){
+                            subControl = formatKpiCards(sa.value);
                             valueMap[sa.keyName] = sa.value || [];
                         }
                         else{
@@ -788,6 +803,34 @@ function formatStatusHistory(statusActivities) {
             </div>
         `;
     }).join('');
+}
+
+function formatKpiCards(value) {
+    let cards = Array.isArray(value) ? value : [];
+    if (!Array.isArray(value) && typeof value === "string") {
+        try {
+            const parsed = JSON.parse(value);
+            if (Array.isArray(parsed)) cards = parsed;
+        } catch (error) {
+            cards = [];
+        }
+    }
+
+    if (cards.length === 0) return `<div class="kpi-card-grid"><div class="kpi-card"><div class="kpi-card-title">No KPI Cards</div><div class="kpi-card-value">—</div></div></div>`;
+
+    return `<div class="kpi-card-grid">${cards.map(card => {
+        const title = escapeHtml(card.title || "KPI");
+        const floatValue = Number(card.value);
+        const value = Number.isFinite(floatValue) ? floatValue.toFixed(2).replace(/\.00$/, "") : "0";
+        const change = Math.abs(Number(card.change) || 0).toFixed(2).replace(/\.00$/, "");
+        const direction = String(card.direction || "up").toLowerCase() === "down" ? "down" : "up";
+        const arrow = direction === "down" ? "↓" : "↑";
+        return `<div class="kpi-card">
+          <div class="kpi-card-title">${title}</div>
+          <div class="kpi-card-value">${escapeHtml(value)}</div>
+          <div class="kpi-card-change ${direction}">${arrow} ${escapeHtml(change)}%</div>
+        </div>`;
+    }).join("")}</div>`;
 }
 
 // Format a multipleentry value as a four-column key/value/RAG/datetime grid.
