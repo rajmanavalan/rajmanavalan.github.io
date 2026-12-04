@@ -494,8 +494,19 @@
     function updateValueField(select) {
       const type = select.value;
       const span = select.parentElement.querySelector(".valueField");
-      span.innerHTML = getValueField(type);
-      
+      const oldField = span.querySelector("input, textarea, select");
+      let value = "";
+
+      if (oldField) {
+        if (oldField.type === "checkbox") {
+          value = oldField.checked.toString();
+        } else {
+          value = oldField.value;
+        }
+      }
+
+      span.innerHTML = getValueField(type, value);
+
     }
 
     
