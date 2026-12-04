@@ -585,7 +585,13 @@ function renderModule(mod,idx){
                         else{
                             subControl=`<input type="text" value="${sa.value||""}" readonly>`;
                         }
-                        li.innerHTML=`<strong>${getActivityDisplayName(sa, "Sub-Activity")} :</strong> ${subControl}`;
+                        const subStatusText = formatStatusHistory(sa.statusActivities || []);
+                        li.innerHTML=`<strong>${getActivityDisplayName(sa, "Sub-Activity")} :</strong> ${subControl}
+                            ${subStatusText && subStatusText.trim() !== "" ? `
+                            <div class="status-history">
+                                <div style="font-weight:700; margin-bottom:8px;">Status History for ${getActivityDisplayName(sa, "Sub-Activity")} :</div>
+                                ${subStatusText}
+                            </div>` : ""}`;
                         const subSliderEl = li.querySelector("input[type='range']");
                         if (subSliderEl) styleSlider(subSliderEl);
                         if (sa && sa.subActivities && sa.subActivities.length > 0) {
