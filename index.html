@@ -68,7 +68,17 @@ input:checked+.slider:before { transform:translateX(20px);}
 .kpi-card-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; }
 .kpi-card { background:#fff; border:1px solid #dfe7ef; border-radius:10px; padding:14px; box-shadow:0 4px 12px rgba(15,23,42,.06); }
 .kpi-card-title { color:#64748b; font-size:13px; font-weight:700; }
-.kpi-card-value { margin-top:6px; color:#0f172a; font-size:26px; font-weight:800; }
+.kpi-card-gauge {
+  width:104px; height:104px; margin:12px auto 0; border-radius:50%;
+  display:grid; place-items:center;
+  background:conic-gradient(#0b6fa4 var(--kpi-progress), #e2e8f0 0);
+}
+.kpi-card-gauge::before {
+  content:""; grid-area:1 / 1; width:84px; height:84px; border-radius:50%; background:#fff;
+}
+.kpi-card-gauge-content { grid-area:1 / 1; z-index:1; text-align:center; }
+.kpi-card-gauge-value { color:#0f172a; font-size:22px; font-weight:800; }
+.kpi-card-gauge-max { display:block; margin-top:2px; color:#64748b; font-size:11px; }
 .kpi-card-change { display:inline-flex; align-items:center; margin-top:8px; padding:4px 9px; border-radius:999px; font-size:12px; font-weight:800; }
 .kpi-card-change.up { background:#dcfce7; color:#15803d; }
 .kpi-card-change.down { background:#fee2e2; color:#b91c1c; }
@@ -827,13 +837,24 @@ function formatKpiCards(value) {
     return `<div class="kpi-card-grid">${cards.map(card => {
         const title = escapeHtml(card.title || "KPI");
         const floatValue = Number(card.value);
-        const value = Number.isFinite(floatValue) ? floatValue.toFixed(2).replace(/\.00$/, "") : "0";
+        const displayValue = Number.isFinite(floatValue) ? floatValue.toFixed(2).replace(/\.00$/, "") : "0";
+        const parsedMaxValue = Number(card.maxValue ?? 100);
+        const floatMaxValue = Number.isFinite(parsedMaxValue) ? parsedMaxValue : 100;
+        const maxValue = floatMaxValue.toFixed(2).replace(/\.00$/, "");
+        const progress = Number.isFinite(floatValue) && floatMaxValue > 0
+            ? Math.min(100, Math.max(0, floatValue / floatMaxValue * 100))
+            : 0;
         const change = Math.abs(Number(card.change) || 0).toFixed(2).replace(/\.00$/, "");
         const direction = String(card.direction || "up").toLowerCase() === "down" ? "down" : "up";
         const arrow = direction === "down" ? "↓" : "↑";
         return `<div class="kpi-card">
           <div class="kpi-card-title">${title}</div>
-          <div class="kpi-card-value">${escapeHtml(value)}</div>
+          <div class="kpi-card-gauge" role="progressbar" aria-label="${title}: ${escapeHtml(displayValue)} of ${escapeHtml(maxValue)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}" style="--kpi-progress:${progress}%">
+            <div class="kpi-card-gauge-content">
+              <span class="kpi-card-gauge-value">${escapeHtml(displayValue)}</span>
+              <span class="kpi-card-gauge-max">of ${escapeHtml(maxValue)}</span>
+            </div>
+          </div>
           <div class="kpi-card-change ${direction}">${arrow} ${escapeHtml(change)}%</div>
         </div>`;
     }).join("")}</div>`;

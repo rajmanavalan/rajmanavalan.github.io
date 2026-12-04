@@ -34,6 +34,15 @@
     .multiple-entry-editor table { margin-top:6px; }
     .multiple-entry-editor input,
     .multiple-entry-editor select { width:100%; box-sizing:border-box; }
+    .kpi-card-editor { min-width:760px; }
+    .kpi-progress-preview { min-width:110px; }
+    .kpi-progress-track {
+      height:8px; overflow:hidden; background:#e5e7eb; border-radius:999px;
+    }
+    .kpi-progress-fill {
+      height:100%; background:#3b82f6; border-radius:inherit; transition:width .15s ease;
+    }
+    .kpi-progress-label { display:block; margin-top:4px; color:#555; font-size:12px; }
 
   /*pop up*/
 
@@ -676,9 +685,10 @@ function addActivityStatus(
         value = Array.from(valueField.querySelectorAll("tbody tr")).map(row => ({
           title: row.querySelector(".kpi-title")?.value || "",
           value: parseFloat(row.querySelector(".kpi-value")?.value) || 0,
+          maxValue: parseFloat(row.querySelector(".kpi-max-value")?.value) || 0,
           change: parseFloat(row.querySelector(".kpi-change")?.value) || 0,
           direction: row.querySelector(".kpi-direction")?.value || "up"
-        })).filter(entry => entry.title || entry.value !== 0 || entry.change !== 0);
+        })).filter(entry => entry.title || entry.value !== 0 || entry.maxValue !== 100 || entry.change !== 0);
       }
       else if( type === "severity" || type === "rag" || type === "trend" || type === "dr"){
         value = valueField.querySelector("select").value;
@@ -1053,36 +1063,58 @@ function addActivityStatus(
 
     function getKpiCardsField(value) {
       const cards = parseKpiCards(value);
-      if (cards.length === 0) cards.push({ title: "", value: 0, change: 0, direction: "up" });
-      const rows = cards.map(card => `
-        <tr>
-          <td><input type="text" class="kpi-title" value="${escapeEditorAttribute(card.title)}" placeholder="Title"></td>
-          <td><input type="number" step="0.01" class="kpi-value" value="${escapeEditorAttribute(card.value ?? 0)}" placeholder="Value"></td>
-          <td><input type="number" step="0.01" min="0" class="kpi-change" value="${escapeEditorAttribute(card.change ?? 0)}" placeholder="Change %"></td>
-          <td><select class="kpi-direction">
-            <option value="up" ${String(card.direction || "up") === "up" ? "selected" : ""}>↑ Up</option>
-            <option value="down" ${String(card.direction || "up") === "down" ? "selected" : ""}>↓ Down</option>
-          </select></td>
-          <td><button type="button" onclick="removeKpiCardRow(this)">X</button></td>
-        </tr>`).join("");
-      return `<div class="multiple-entry-editor">
+      if (cards.length === 0) cards.push({ title: "", value: 0, maxValue: 100, change: 0, direction: "up" });
+      const rows = cards.map(card => getKpiCardRow(card)).join("");
+      return `<div class="multiple-entry-editor kpi-card-editor">
         <table>
-          <thead><tr><th>Title</th><th>Value (Float)</th><th>Change (%)</th><th>Direction</th><th></th></tr></thead>
+          <thead><tr><th>Title</th><th>Value</th><th>Max Value</th><th>Change (%)</th><th>Direction</th><th>Graph</th><th></th></tr></thead>
           <tbody>${rows}</tbody>
         </table>
         <button type="button" onclick="addKpiCardRow(this)">+ Add KPI Card</button>
       </div>`;
     }
 
+    function getKpiCardRow(card = {}) {
+      const value = card.value ?? 0;
+      const maxValue = card.maxValue ?? 100;
+      const progress = getKpiProgress(value, maxValue);
+      return `
+        <tr>
+          <td><input type="text" class="kpi-title" value="${escapeEditorAttribute(card.title)}" placeholder="Title"></td>
+          <td><input type="number" step="0.01" class="kpi-value" value="${escapeEditorAttribute(value)}" placeholder="Value" oninput="updateKpiPreview(this)"></td>
+          <td><input type="number" step="0.01" class="kpi-max-value" value="${escapeEditorAttribute(maxValue)}" placeholder="Max value" oninput="updateKpiPreview(this)"></td>
+          <td><input type="number" step="0.01" min="0" class="kpi-change" value="${escapeEditorAttribute(card.change ?? 0)}" placeholder="Change %"></td>
+          <td><select class="kpi-direction">
+            <option value="up" ${String(card.direction || "up") === "up" ? "selected" : ""}>↑ Up</option>
+            <option value="down" ${String(card.direction || "up") === "down" ? "selected" : ""}>↓ Down</option>
+          </select></td>
+          <td><div class="kpi-progress-preview">
+            <div class="kpi-progress-track"><div class="kpi-progress-fill" style="width:${progress}%"></div></div>
+            <span class="kpi-progress-label">${escapeEditorAttribute(value)} / ${escapeEditorAttribute(maxValue)}</span>
+          </div></td>
+          <td><button type="button" onclick="removeKpiCardRow(this)">X</button></td>
+        </tr>`;
+    }
+
+    function getKpiProgress(value, maxValue) {
+      const current = Number.parseFloat(value);
+      const maximum = Number.parseFloat(maxValue);
+      if (!Number.isFinite(current) || !Number.isFinite(maximum) || maximum <= 0) return 0;
+      return Math.min(100, Math.max(0, current / maximum * 100));
+    }
+
+    function updateKpiPreview(input) {
+      const row = input.closest("tr");
+      const value = row.querySelector(".kpi-value").value;
+      const maxValue = row.querySelector(".kpi-max-value").value;
+      row.querySelector(".kpi-progress-fill").style.width = `${getKpiProgress(value, maxValue)}%`;
+      row.querySelector(".kpi-progress-label").textContent = `${value || 0} / ${maxValue || 0}`;
+    }
+
     function addKpiCardRow(button) {
       const tbody = button.parentElement.querySelector("tbody");
       const row = document.createElement("tr");
-      row.innerHTML = `
-        <td><input type="text" class="kpi-title" placeholder="Title"></td>
-        <td><input type="number" step="0.01" class="kpi-value" value="0" placeholder="Value"></td>
-        <td><input type="number" step="0.01" min="0" class="kpi-change" value="0" placeholder="Change %"></td>
-        <td><select class="kpi-direction"><option value="up">↑ Up</option><option value="down">↓ Down</option></select></td>
-        <td><button type="button" onclick="removeKpiCardRow(this)">X</button></td>`;
+      row.innerHTML = getKpiCardRow({ title: "", value: 0, maxValue: 100, change: 0, direction: "up" });
       tbody.appendChild(row);
     }
 
@@ -1091,12 +1123,7 @@ function addActivityStatus(
       button.closest("tr").remove();
       if (!tbody.querySelector("tr")) {
         const row = document.createElement("tr");
-        row.innerHTML = `
-          <td><input type="text" class="kpi-title" placeholder="Title"></td>
-          <td><input type="number" step="0.01" class="kpi-value" value="0" placeholder="Value"></td>
-          <td><input type="number" step="0.01" min="0" class="kpi-change" value="0" placeholder="Change %"></td>
-          <td><select class="kpi-direction"><option value="up">↑ Up</option><option value="down">↓ Down</option></select></td>
-          <td><button type="button" onclick="removeKpiCardRow(this)">X</button></td>`;
+        row.innerHTML = getKpiCardRow({ title: "", value: 0, maxValue: 100, change: 0, direction: "up" });
         tbody.appendChild(row);
       }
     }
