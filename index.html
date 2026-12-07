@@ -775,7 +775,11 @@ function escapeHtml(value) {
         .replace(/'/g, '&#39;');
 }
 
-
+function formatTruncatedText(value, maxLength = 40) {
+    const text = String(value ?? "");
+    if (text.length <= maxLength) return escapeHtml(text);
+    return `<span title="${escapeHtml(text)}">${escapeHtml(text.slice(0, maxLength))}...</span>`;
+}
 
 function formatDateTime(dateTime) {
     if (!dateTime) return '';
@@ -885,8 +889,8 @@ function formatMultipleEntryGrid(value) {
         </div>
         ${entries.map(entry => `
             <div class="multiple-entry-row">
-                <div class="multiple-entry-key">${escapeHtml(entry.key ?? entry.topic ?? "")}</div>
-                <div class="multiple-entry-value">${escapeHtml(entry.value || "")}</div>
+                <div class="multiple-entry-key">${formatTruncatedText(entry.key ?? entry.topic ?? "")}</div>
+                <div class="multiple-entry-value">${formatTruncatedText(entry.value || "")}</div>
                 <div class="multiple-entry-rag">${formatEntryRag(entry)}</div>
                 <div class="multiple-entry-datetime">${formatEntryDateTime(entry.dateTime || entry.datetime)}</div>
             </div>
@@ -976,7 +980,7 @@ document.getElementById('btnPDF').addEventListener('click', () => {
 });
 </script>
 <footer style="text-align: center; padding: 10px 0; font-size: 14px; color: #555;">
-    &copy; 2025 Rajesh Manavalan. All rights reserved.
+    &copy; 2025 Rajesh Manavalan. All rights reserved. Unauthorized copying or redistribution is prohibited.
 </footer>
 </body>
 </html>
