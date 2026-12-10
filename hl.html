@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HL7 v2 ADT Converter</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --navy: #123a63;
+            --blue: #1e73be;
+            --pale-blue: #edf5fb;
+            --border: #c8d6e2;
+            --text: #1d2b36;
+            --muted: #617181;
+            --danger: #a52a2a;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Segoe UI", Arial, sans-serif;
+            color: var(--text);
+            background: linear-gradient(135deg, #f7fafc 0%, #eaf2f8 100%);
+        }
+
+        .page {
+            width: min(1180px, calc(100% - 32px));
+            margin: 32px auto;
+        }
+
+        header {
+            margin-bottom: 20px;
+            padding: 22px 24px;
+            border-left: 5px solid var(--blue);
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 8px 24px rgba(18, 58, 99, 0.08);
+        }
+
+        h1 {
+            margin: 0 0 6px;
+            color: var(--navy);
+            font-size: 28px;
+        }
+
+        header p {
+            margin: 0;
+            color: var(--muted);
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            border: 0;
+            border-radius: 6px;
+            padding: 10px 16px;
+            cursor: pointer;
+            font-weight: 700;
+            background: var(--blue);
+            color: white;
+        }
+
+        button.secondary { background: #e7eef5; color: var(--navy); }
+        button:focus-visible { outline: 3px solid #9bc7eb; outline-offset: 2px; }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .panel {
+            min-width: 0;
+            padding: 16px;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            box-shadow: 0 8px 24px rgba(18, 58, 99, 0.06);
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--navy);
+            font-weight: 700;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 520px;
+            resize: vertical;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 14px;
+            font: 14px/1.55 Consolas, "Courier New", monospace;
+            color: var(--text);
+            background: #fbfdff;
+        }
+
+        textarea:focus {
+            border-color: var(--blue);
+            outline: 2px solid #d6e9fa;
+        }
+
+        #status {
+            min-height: 24px;
+            margin: 10px 0 0;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        #status.error { color: var(--danger); }
+
+        @media (max-width: 800px) {
+            .workspace { grid-template-columns: 1fr; }
+            textarea { min-height: 340px; }
+        }
+    </style>
+</head>
+<body>
+    <main class="page">
+        <header>
+            <h1>HL7 v2 ADT Converter</h1>
+            <p>Convert an ADT JSON request into HL7 v2, or parse HL7 v2 back into JSON.</p>
+        </header>
+
+        <div class="toolbar">
+            <button type="button" id="buildButton">JSON → HL7</button>
+            <button type="button" id="parseButton">HL7 → JSON</button>
+            <button type="button" id="loadSampleButton" class="secondary">Load sample</button>
+        </div>
+
+        <section class="workspace">
+            <div class="panel">
+                <label for="jsonval">JSON / Input</label>
+                <textarea id="jsonval" spellcheck="false"></textarea>
+            </div>
+
+            <div class="panel">
+                <label for="resultval">Result</label>
+                <textarea id="resultval" spellcheck="false" readonly></textarea>
+            </div>
+        </section>
+
+        <p id="status" role="status" aria-live="polite"></p>
+        
+    </main>
+   
+    <script src="hl-app.js"></script>
+</body>
+</html>
