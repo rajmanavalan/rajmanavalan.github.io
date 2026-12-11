@@ -870,6 +870,59 @@ function formatStatusHistory(statusActivities) {
     }).join('');
 }
 
+function formatMultipleEntryGrid(value) {
+    let entries = Array.isArray(value) ? value : [];
+
+    if (!Array.isArray(value) && typeof value === "string") {
+        try {
+            const parsed = JSON.parse(value);
+            if (Array.isArray(parsed)) entries = parsed;
+        } catch (error) {
+            entries = value.split(/\n|,/).filter(row => row.trim()).map(row => {
+                const parts = row.split("|");
+                return {
+                    key: (parts[0] || "").trim(),
+                    value: (parts[1] || "").trim(),
+                    rag: (parts[2] || "").trim(),
+                    dateTime: (parts[3] || "").trim()
+                };
+            });
+        }
+    }
+
+    if (entries.length === 0) {
+        return `<div class="multiple-entry-grid">
+            <div class="multiple-entry-header"><div>Key</div><div>Value</div><div>RAG</div><div>Date &amp; Time</div></div>
+            <div class="multiple-entry-row"><div class="multiple-entry-key">No entries</div><div class="multiple-entry-value">—</div><div class="multiple-entry-rag">—</div><div class="multiple-entry-datetime">—</div></div>
+        </div>`;
+    }
+
+    const formatEntryRag = entry => {
+        let rag = String(entry.rag || entry.status || "").toLowerCase();
+        if (rag === "amber") rag = "orange";
+        if (!["red", "orange", "green"].includes(rag)) return "—";
+        return `<span class="multiple-rag-badge ${rag}">${escapeHtml(rag)}</span>`;
+    };
+
+    const formatEntryDateTime = dateTime => {
+        if (!dateTime) return "—";
+        const date = new Date(dateTime);
+        return isNaN(date.getTime()) ? escapeHtml(dateTime) : escapeHtml(date.toLocaleString());
+    };
+
+    return `<div class="multiple-entry-grid">
+        <div class="multiple-entry-header"><div>Key</div><div>Value</div><div>RAG</div><div>Date &amp; Time</div></div>
+        ${entries.map(entry => `
+            <div class="multiple-entry-row">
+                <div class="multiple-entry-key">${formatTruncatedText(entry.key ?? entry.topic ?? "")}</div>
+                <div class="multiple-entry-value">${formatTruncatedText(entry.value || "")}</div>
+                <div class="multiple-entry-rag">${formatEntryRag(entry)}</div>
+                <div class="multiple-entry-datetime">${formatEntryDateTime(entry.dateTime || entry.datetime)}</div>
+            </div>
+        `).join("")}
+    </div>`;
+}
+
 function formatKpiCards(value) {
     let cards = Array.isArray(value) ? value : [];
     if (!Array.isArray(value) && typeof value === "string") {
