@@ -412,10 +412,10 @@
 
     function getTypeOptions(selected) {
       const types = [
-        "text","html","wordcloud","boolean","int","chartfloat","float","percentage","kpicards","formula","slider","timeline","duration","severity","rag","trend","dr","multipleentry"
+        "text","html","wordcloud","boolean","int","chartfloat","float","percentage","kpicards","formula","slider","timeline","duration","severity","rag","trend","dr","multipleentry","multigantentry"
       ];
       return types.map(t=>{
-        const label = t === "dr" ? "DR" : t === "kpicards" ? "KPI Cards" : t[0].toUpperCase()+t.slice(1);
+        const label = t === "dr" ? "DR" : t === "kpicards" ? "KPI Cards" : t === "multipleentry" ? "Multiple Entry" : t === "multigantentry" ? "Multi Gantt Entry" : t[0].toUpperCase()+t.slice(1);
         return `<option value="${t}" ${t===selected?"selected":""}>${label}</option>`;
       }).join("");
     }
@@ -539,6 +539,8 @@
         }
         case "multipleentry":
           return getMultipleEntryField(value);
+        case "multigantentry":
+          return getMultiGanttEntryField(value);
     // ...existing cases...
         default:
           return `<textarea rows="2">${value||""}</textarea>`;
@@ -680,6 +682,18 @@ function addActivityStatus(
           rag: row.querySelector(".multiple-rag")?.value || "",
           dateTime: row.querySelector(".multiple-datetime")?.value || ""
         })).filter(entry => entry.key || entry.value || entry.rag || entry.dateTime);
+      }
+      else if (type === "multigantentry") {
+        value = {
+          beginTime: valueField.querySelector(".gantt-chart-begin")?.value || "00:00",
+          endTime: valueField.querySelector(".gantt-chart-end")?.value || "23:59",
+          entries: Array.from(valueField.querySelectorAll("tbody tr")).map(row => ({
+            day: row.querySelector(".gantt-day")?.value || "",
+            start: row.querySelector(".gantt-start")?.value || "",
+            end: row.querySelector(".gantt-end")?.value || "",
+            value: row.querySelector(".gantt-value")?.value || ""
+          })).filter(entry => entry.day || entry.start || entry.end || entry.value)
+        };
       }
       else if (type === "kpicards") {
         value = Array.from(valueField.querySelectorAll("tbody tr")).map(row => ({
@@ -1035,8 +1049,7 @@ function addActivityStatus(
       button.closest("tr").remove();
       if (!tbody.querySelector("tr")) {
         const row = document.createElement("tr");
-        row.innerHTML = `
-          <td><input type="text" class="multiple-key" placeholder="Key"></td>
+        row.innerHTML = `<td><input type="text" class="multiple-key" placeholder="Key"></td>
           <td><input type="text" class="multiple-value" placeholder="Value"></td>
           <td><select class="multiple-rag">
             <option value="">Select RAG</option>
@@ -1146,6 +1159,95 @@ function addActivityStatus(
         setActiveEditArea(event.target);
       }
     });
+
+    function parseMultiGanttEntries(value) {
+      if (value && !Array.isArray(value) && typeof value === "object") {
+        return {
+          beginTime: value.beginTime || "00:00",
+          endTime: value.endTime || "23:59",
+          entries: Array.isArray(value.entries) ? value.entries : []
+        };
+      }
+      if (Array.isArray(value)) {
+        return { beginTime: "00:00", endTime: "23:59", entries: value };
+      }
+      if (typeof value !== "string" || !value.trim()) {
+        return { beginTime: "00:00", endTime: "23:59", entries: [] };
+      }
+      try {
+        const parsed = JSON.parse(value);
+        if (parsed && !Array.isArray(parsed) && typeof parsed === "object") {
+          return {
+            beginTime: parsed.beginTime || "00:00",
+            endTime: parsed.endTime || "23:59",
+            entries: Array.isArray(parsed.entries) ? parsed.entries : []
+          };
+        }
+        if (Array.isArray(parsed)) return { beginTime: "00:00", endTime: "23:59", entries: parsed };
+      } catch (error) {}
+      const entries = value.split("\n").filter(row => row.trim()).map(row => {
+        const parts = row.split("|");
+        return {
+          day: (parts[0] || "").trim(),
+          start: (parts[1] || "").trim(),
+          end: (parts[2] || "").trim(),
+          value: parts.slice(3).join("|").trim()
+        };
+      });
+      return { beginTime: "00:00", endTime: "23:59", entries };
+    }
+
+    function getMultiGanttEntryField(value) {
+      const { beginTime, endTime, entries } = parseMultiGanttEntries(value);
+      if (entries.length === 0) entries.push({ day: "Mon", start: "08:00", end: "08:30", value: "" });
+      const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+      const rows = entries.map(entry => {
+        const dayOptions = days.map(day => `<option value="${day}" ${String(entry.day || "Mon") === day ? "selected" : ""}>${day}</option>`).join("");
+        return `<tr>
+          <td><select class="gantt-day">${dayOptions}</select></td>
+          <td><input type="time" class="gantt-start" min="00:00" max="23:59" value="${escapeEditorAttribute(entry.start || "08:00")}"></td>
+          <td><input type="time" class="gantt-end" min="00:00" max="23:59" value="${escapeEditorAttribute(entry.end || "08:30")}"></td>
+          <td><input type="text" class="gantt-value" value="${escapeEditorAttribute(entry.value)}" placeholder="Text (use | to separate values)"></td>
+          <td><button type="button" onclick="removeMultiGanttEntryRow(this)">X</button></td>
+        </tr>`;
+      }).join("");
+      return `<div class="multiple-entry-editor gantt-entry-editor">
+        <div style="display:flex;align-items:center;gap:8px;margin:8px 0;">
+          <label><b>Chart begin time</b><br><input type="time" class="gantt-chart-begin" min="00:00" max="23:59" value="${escapeEditorAttribute(beginTime)}"></label>
+          <label><b>Chart end time</b><br><input type="time" class="gantt-chart-end" min="00:00" max="23:59" value="${escapeEditorAttribute(endTime)}"></label>
+        </div>
+        <table>
+          <thead><tr><th>Day</th><th>Start</th><th>End</th><th>Value / Text</th><th></th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <button type="button" onclick="addMultiGanttEntryRow(this)">+ Add Gantt Entry</button>
+      </div>`;
+    }
+
+    function addMultiGanttEntryRow(button) {
+      const tbody = button.parentElement.querySelector("tbody");
+      const row = document.createElement("tr");
+      row.innerHTML = `<td><select class="gantt-day"><option>Mon</option><option>Tue</option><option>Wed</option><option>Thu</option><option>Fri</option><option>Sat</option><option>Sun</option></select></td>
+        <td><input type="time" class="gantt-start" min="00:00" max="23:59" value="08:00"></td>
+        <td><input type="time" class="gantt-end" min="00:00" max="23:59" value="08:30"></td>
+        <td><input type="text" class="gantt-value" placeholder="Text (use | to separate values)"></td>
+        <td><button type="button" onclick="removeMultiGanttEntryRow(this)">X</button></td>`;
+      tbody.appendChild(row);
+    }
+
+    function removeMultiGanttEntryRow(button) {
+      const tbody = button.closest("tbody");
+      button.closest("tr").remove();
+      if (!tbody.querySelector("tr")) {
+        const row = document.createElement("tr");
+        row.innerHTML = `<td><select class="gantt-day"><option>Mon</option><option>Tue</option><option>Wed</option><option>Thu</option><option>Fri</option><option>Sat</option><option>Sun</option></select></td>
+          <td><input type="time" class="gantt-start" min="00:00" max="23:59" value="08:00"></td>
+          <td><input type="time" class="gantt-end" min="00:00" max="23:59" value="08:30"></td>
+          <td><input type="text" class="gantt-value" placeholder="Text (use | to separate values)"></td>
+          <td><button type="button" onclick="removeMultiGanttEntryRow(this)">X</button></td>`;
+        tbody.appendChild(row);
+      }
+    }
   </script>
   <footer style="text-align: center; padding: 10px 0; font-size: 14px; color: #555;">
     &copy; 2025 Rajesh Manavalan. All rights reserved. Unauthorized copying or redistribution is prohibited.
