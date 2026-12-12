@@ -345,7 +345,17 @@ function loadModules() {
   const request = store.getAll();
 
   request.onsuccess = () => {
-    const modules = request.result || [];
+    const modules = (request.result || []).sort((first, second) => {
+      const firstOrder = Number(first.sortOrder);
+      const secondOrder = Number(second.sortOrder);
+      const resolvedFirstOrder = first.sortOrder !== undefined && first.sortOrder !== null && Number.isFinite(firstOrder)
+        ? firstOrder
+        : Number(first.id) || 0;
+      const resolvedSecondOrder = second.sortOrder !== undefined && second.sortOrder !== null && Number.isFinite(secondOrder)
+        ? secondOrder
+        : Number(second.id) || 0;
+      return resolvedFirstOrder - resolvedSecondOrder || Number(first.id) - Number(second.id);
+    });
     const select = document.getElementById("moduleSelect");
     const container = document.getElementById("report");
     document.getElementById("btnSample").hidden = modules.length > 0;

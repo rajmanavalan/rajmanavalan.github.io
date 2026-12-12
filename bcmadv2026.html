@@ -19,6 +19,8 @@
       display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
       flex-wrap: wrap;
     }
+    .move-button { white-space: nowrap; background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; cursor: pointer; }
+    .move-button:hover { background: #dbeafe; }
     .sub-activity { margin-left: 30px; }
     .sub-activities { margin-left: 20px; border-left: 2px dashed #ddd; padding-left: 10px; }
     .switch { position: relative; display: inline-block; width: 40px; height: 20px; vertical-align: middle;}
@@ -265,10 +267,12 @@
 
     <form id="bcmForm">
       <input type="hidden" id="editId" />
+      <input type="hidden" id="moduleOrder" />
       <input type="text" id="module" placeholder="Module Name" required />
       <input type="text" id="purpose" placeholder="Purpose" required />
 
       <h3>Activities</h3>
+      <p class="activity-order-note">Use Move up and Move down to set the order shown on the dashboard, then save the module.</p>
       
       <div id="activitiesContainer"></div>
       <button type="button" onclick="addActivity()">+ Add Activity</button>
@@ -376,8 +380,8 @@
         </select>
         <span class="valueField">${getValueField(type, value, showChart)}</span>
         <button type="button" onclick="addSubActivity(this.parentElement)">+ Sub</button>
-        <button type="button" onclick="moveUp(this.parentElement)">⬆</button>
-        <button type="button" onclick="moveDown(this.parentElement)">⬇</button>
+        <button type="button" class="move-button" title="Move activity up" aria-label="Move activity up" onclick="moveUp(this.parentElement)">↑ Move up</button>
+        <button type="button" class="move-button" title="Move activity down" aria-label="Move activity down" onclick="moveDown(this.parentElement)">↓ Move down</button>
         <button type="button" onclick="this.parentElement.remove()">X</button>
         <div class="sub-activities"></div>
       `;
@@ -401,8 +405,8 @@
           ${getTypeOptions(type)}
         </select>
         <span class="valueField">${getValueField(type, value, showChart)}</span>
-        <button type="button" onclick="moveUp(this.parentElement)">⬆</button>
-        <button type="button" onclick="moveDown(this.parentElement)">⬇</button>
+        <button type="button" class="move-button" title="Move subactivity up" aria-label="Move subactivity up" onclick="moveUp(this.parentElement)">↑ Move up</button>
+        <button type="button" class="move-button" title="Move subactivity down" aria-label="Move subactivity down" onclick="moveDown(this.parentElement)">↓ Move down</button>
         <button type="button" onclick="this.parentElement.remove()">X</button>
       `;
 
@@ -643,15 +647,24 @@ function addActivityStatus(
       const module = document.getElementById("module").value;
       const purpose = document.getElementById("purpose").value;
       const editId = document.getElementById("editId").value;
+      const moduleOrder = document.getElementById("moduleOrder").value;
 
       const activities = Array.from(document.querySelectorAll("#activitiesContainer>.activity")).map(div => collectActivity(div));
       const tx = db.transaction(storeName, "readwrite");
       const store = tx.objectStore(storeName);
 
-      if (editId) store.put({ id: Number(editId), module, purpose, activities });
-      else store.add({ module, purpose, activities });
+      if (editId) {
+        store.put({ id: Number(editId), module, purpose, activities, sortOrder: Number(moduleOrder) });
+      } else {
+        const request = store.getAll();
+        request.onsuccess = () => {
+          const sortOrder = request.result.reduce((maxOrder, item) => Math.max(maxOrder, getModuleSortOrder(item)), -1) + 1;
+          store.add({ module, purpose, activities, sortOrder });
+        };
+      }
 
       tx.oncomplete = () => { loadModules(); this.reset(); document.getElementById("activitiesContainer").innerHTML=""; };
+      tx.onerror = () => console.error("Failed to save module:", tx.error);
     });
 
     function collectActivity(div) {
@@ -724,6 +737,17 @@ function addActivityStatus(
 
 
     // ==== Load Modules ====
+    function getModuleSortOrder(item) {
+      const sortOrder = Number(item.sortOrder);
+      return item.sortOrder !== undefined && item.sortOrder !== null && Number.isFinite(sortOrder)
+        ? sortOrder
+        : Number(item.id) || 0;
+    }
+
+    function compareModules(first, second) {
+      return getModuleSortOrder(first) - getModuleSortOrder(second) || Number(first.id) - Number(second.id);
+    }
+
     function loadModules() {
       const tx=db.transaction([storeName],"readonly");
       const store=tx.objectStore(storeName);
@@ -731,14 +755,17 @@ function addActivityStatus(
 
       req.onsuccess = function() {
         const list = document.getElementById("bcmList");
+        const modules = req.result.sort(compareModules);
         list.innerHTML = "";
-        req.result.forEach(item => {
+        modules.forEach((item, index) => {
           const row = document.createElement("tr");
           row.innerHTML = `
             <td>${item.module}</td>
             <td>${item.purpose}</td>
             <td>${item.activities.map(a => a.label).join(", ")}</td>
             <td>
+              <button type="button" onclick="moveModule(${item.id}, 'up')" ${index === 0 ? "disabled" : ""} aria-label="Move module up" title="Move module up">↑ Up</button>
+              <button type="button" onclick="moveModule(${item.id}, 'down')" ${index === modules.length - 1 ? "disabled" : ""} aria-label="Move module down" title="Move module down">↓ Down</button>
               <button onclick='editModule(${item.id})'>Edit</button>
               <button onclick='deleteModule(${item.id})'>Delete</button>
             </td>
@@ -746,6 +773,27 @@ function addActivityStatus(
           list.appendChild(row);
         });
       };
+    }
+
+    function moveModule(id, direction) {
+      const tx = db.transaction(storeName, "readwrite");
+      const store = tx.objectStore(storeName);
+      const request = store.getAll();
+
+      request.onsuccess = () => {
+        const modules = request.result.sort(compareModules);
+        const index = modules.findIndex(item => Number(item.id) === Number(id));
+        if (index < 0) return;
+
+        const targetIndex = direction === "up" ? index - 1 : index + 1;
+        if (targetIndex < 0 || targetIndex >= modules.length) return;
+
+        [modules[index], modules[targetIndex]] = [modules[targetIndex], modules[index]];
+        modules.forEach((item, sortOrder) => store.put({ ...item, sortOrder }));
+      };
+
+      tx.oncomplete = loadModules;
+      tx.onerror = () => console.error("Failed to reorder modules:", tx.error);
     }
 
     function deleteModule(id) {
@@ -766,6 +814,7 @@ function addActivityStatus(
 
         // populate form top-level fields
         document.getElementById("editId").value = item.id;
+        document.getElementById("moduleOrder").value = getModuleSortOrder(item);
         document.getElementById("module").value = item.module || "";
         document.getElementById("purpose").value = item.purpose || "";
 
