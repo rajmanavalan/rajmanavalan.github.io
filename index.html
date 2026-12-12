@@ -220,10 +220,10 @@ input:checked+.slider:before { transform:translateX(20px);}
 }
 
 /* multi gantt entry */
-.multi-gantt-wrap { border:1px solid #dfe7ef; border-radius:8px; overflow:hidden; background:#fff; }
-.multi-gantt-grid { display:grid; grid-auto-rows:auto; min-width:0; }
-.multi-gantt-head { height:36px; display:flex; align-items:center; justify-content:center; background:#eef4fa; border-right:1px solid #dfe7ef; border-bottom:1px solid #dfe7ef; color:#334155; font-size:10px; font-weight:700; box-sizing:border-box; overflow:hidden; }
-.multi-gantt-day-label { height:44px; display:flex; align-items:center; padding:8px; background:#f8fafc; border-right:1px solid #dfe7ef; border-bottom:1px solid #dfe7ef; color:#334155; font-weight:700; box-sizing:border-box; }
+.multi-gantt-wrap { border:1px solid #dfe7ef; border-radius:8px; overflow-x:auto; overflow-y:hidden; background:#fff; }
+.multi-gantt-grid { display:grid; grid-auto-rows:auto; width:max-content; min-width:100%; }
+.multi-gantt-head { height:36px; display:flex; align-items:center; justify-content:center; background:#eef4fa; border-right:1px solid #dfe7ef; border-bottom:1px solid #dfe7ef; color:#334155; font-size:10px; font-weight:700; box-sizing:border-box; overflow:hidden; white-space:nowrap; }
+.multi-gantt-day-label { height:44px; display:flex; align-items:center; padding:8px; background:#f8fafc; border-right:1px solid #dfe7ef; border-bottom:1px solid #dfe7ef; color:#334155; font-weight:700; box-sizing:border-box; white-space:nowrap; }
 .multi-gantt-timeline { grid-column:2 / -1; position:relative; height:44px; min-height:44px; border-right:1px solid #edf2f7; border-bottom:1px solid #edf2f7; background:repeating-linear-gradient(to right,#fff 0,#fff calc(100% / var(--gantt-hours) - 1px),#edf2f7 calc(100% / var(--gantt-hours) - 1px),#edf2f7 calc(100% / var(--gantt-hours))); box-sizing:border-box; }
 .multi-gantt-block { position:absolute; border-radius:5px; color:#fff; overflow:hidden; padding:4px 6px; font-size:11px; line-height:22px; font-weight:700; white-space:nowrap; text-overflow:ellipsis; box-shadow:0 2px 5px rgba(15,23,42,.25); box-sizing:border-box; z-index:2; }
 </style>
@@ -985,7 +985,7 @@ function formatMultiGanttChart(value) {
         } catch (error) {
             entries = value.split(/\n|,/).filter(row => row.trim()).map(row => {
                 const parts = row.split("|");
-                return { day: parts[0]?.trim() || "Mon", start: parts[1]?.trim() || "00:00", end: parts[2]?.trim() || "23:59", value: parts.slice(3).join("|").trim() };
+                return { day: parts[0]?.trim() || "Mon", weekOfMonth: "every", start: parts[1]?.trim() || "00:00", end: parts[2]?.trim() || "23:59", value: parts.slice(3).join("|").trim() };
             });
         }
     }
@@ -1017,41 +1017,57 @@ function formatMultiGanttChart(value) {
         const dayEntries = entries.filter(entry => String(entry.day || "Mon") === day).map(entry => {
             const start = toMinutes(entry.start);
             const end = toMinutes(entry.end);
-            return { entry, start, end };
+            const weekOfMonth = ["1", "2", "3", "4", "5"].includes(String(entry.weekOfMonth))
+                ? String(entry.weekOfMonth)
+                : "every";
+            return { entry, start, end, weekOfMonth };
         }).filter(item => {
             if (item.start === null || item.end === null || item.end <= item.start) return false;
             return item.end > chartStart && item.start < chartEnd;
         }).sort((a, b) => a.start - b.start || a.end - b.end);
 
-        const laneEnds = [];
-        const laneItems = dayEntries.map(item => {
-            let lane = laneEnds.findIndex(laneEnd => laneEnd <= item.start);
-            if (lane === -1) lane = laneEnds.length;
-            laneEnds[lane] = item.end;
-            return { ...item, lane };
+        const weekGroups = new Map();
+        dayEntries.forEach(item => {
+            if (!weekGroups.has(item.weekOfMonth)) weekGroups.set(item.weekOfMonth, []);
+            weekGroups.get(item.weekOfMonth).push(item);
         });
+        if (weekGroups.size === 0) weekGroups.set("every", []);
+        const orderedGroups = ["every", "1", "2", "3", "4", "5"]
+            .filter(week => weekGroups.has(week))
+            .map(week => ({ week, entries: weekGroups.get(week) }));
 
-        const laneCount = Math.max(1, laneEnds.length);
-        const rowHeight = Math.max(44, laneCount * 38 + 6);
+        return orderedGroups.map(({ week, entries: scheduledEntries }) => {
+            const laneEnds = [];
+            const laneItems = scheduledEntries.map(item => {
+                let lane = laneEnds.findIndex(laneEnd => laneEnd <= item.start);
+                if (lane === -1) lane = laneEnds.length;
+                laneEnds[lane] = item.end;
+                return { ...item, lane };
+            });
 
-        const blocks = laneItems.map(({ entry, start, end, lane }) => {
-            const visibleStart = Math.max(start, chartStart);
-            const visibleEnd = Math.min(end, chartEnd);
-            if (visibleEnd <= visibleStart) return "";
+            const laneCount = Math.max(1, laneEnds.length);
+            const rowHeight = Math.max(44, laneCount * 38 + 6);
 
-            const left = ((visibleStart - chartStart) / chartDuration) * 100;
-            const width = Math.max(((visibleEnd - visibleStart) / chartDuration) * 100, 0.8);
-            const text = formatBlockText(entry.value);
-            const top = lane * 38 + 5;
-            const color = laneColors[lane % laneColors.length];
+            const blocks = laneItems.map(({ entry, start, end, lane }) => {
+                const visibleStart = Math.max(start, chartStart);
+                const visibleEnd = Math.min(end, chartEnd);
+                if (visibleEnd <= visibleStart) return "";
 
-            return `<div class="multi-gantt-block" style="left:${left}%;width:${width}%;top:${top}px;height:28px;background:${color};" title="${escapeHtml(entry.start)}–${escapeHtml(entry.end)} ${escapeHtml(text)}">${escapeHtml(text || "Scheduled")}</div>`;
+                const left = ((visibleStart - chartStart) / chartDuration) * 100;
+                const width = Math.max(((visibleEnd - visibleStart) / chartDuration) * 100, 0.8);
+                const text = formatBlockText(entry.value);
+                const top = lane * 38 + 5;
+                const color = laneColors[lane % laneColors.length];
+
+                return `<div class="multi-gantt-block" style="left:${left}%;width:${width}%;top:${top}px;height:28px;background:${color};" title="${escapeHtml(entry.start)}–${escapeHtml(entry.end)} ${escapeHtml(text)}">${escapeHtml(text || "Scheduled")}</div>`;
+            }).join("");
+
+            const rowLabel = week === "every" ? day : `${day} · Week ${week}`;
+            return `<div class="multi-gantt-day-label" style="height:${rowHeight}px">${escapeHtml(rowLabel)}</div><div class="multi-gantt-timeline" style="--gantt-hours:${hourCount};height:${rowHeight}px;min-height:${rowHeight}px">${blocks}</div>`;
         }).join("");
-
-        return `<div class="multi-gantt-day-label" style="height:${rowHeight}px">${day}</div><div class="multi-gantt-timeline" style="--gantt-hours:${hourCount};height:${rowHeight}px;min-height:${rowHeight}px">${blocks}</div>`;
     }).join("");
 
-    const gridColumns = `72px repeat(${hourHeaders.length || 1}, minmax(0, 1fr))`;
+    const gridColumns = `160px repeat(${hourHeaders.length || 1}, 64px)`;
     return `<div class="multi-gantt-wrap"><div class="multi-gantt-grid" style="grid-template-columns:${gridColumns}"><div class="multi-gantt-head">Time</div>${hourHeaders.join("")}${rows}</div></div>`;
 }
 
