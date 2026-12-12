@@ -45,6 +45,11 @@
       height:100%; background:#3b82f6; border-radius:inherit; transition:width .15s ease;
     }
     .kpi-progress-label { display:block; margin-top:4px; color:#555; font-size:12px; }
+    .hierarchy-editor { width:100%; }
+    .hierarchy-node-editor { margin:8px 0 8px 18px; padding:10px; border-left:2px solid #bfdbfe; background:#f8fafc; }
+    .hierarchy-node-fields { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+    .hierarchy-node-fields input { min-width:160px; }
+    .hierarchy-children { margin-left:12px; }
 
   /*pop up*/
 
@@ -416,10 +421,10 @@
 
     function getTypeOptions(selected) {
       const types = [
-        "text","html","wordcloud","boolean","int","chartfloat","float","percentage","kpicards","formula","slider","timeline","duration","severity","rag","trend","dr","multipleentry","multigantentry"
+        "text","html","wordcloud","boolean","int","chartfloat","float","percentage","kpicards","formula","slider","timeline","duration","severity","rag","trend","dr","multipleentry","multigantentry","hierarchy"
       ];
       return types.map(t=>{
-        const label = t === "dr" ? "DR" : t === "kpicards" ? "KPI Cards" : t === "multipleentry" ? "Multiple Entry" : t === "multigantentry" ? "Multi Gantt Entry" : t[0].toUpperCase()+t.slice(1);
+        const label = t === "dr" ? "DR" : t === "kpicards" ? "KPI Cards" : t === "multipleentry" ? "Multiple Entry" : t === "multigantentry" ? "Multi Gantt Entry" : t === "hierarchy" ? "Hierarchy" : t[0].toUpperCase()+t.slice(1);
         return `<option value="${t}" ${t===selected?"selected":""}>${label}</option>`;
       }).join("");
     }
@@ -545,6 +550,8 @@
           return getMultipleEntryField(value);
         case "multigantentry":
           return getMultiGanttEntryField(value);
+        case "hierarchy":
+          return getHierarchyField(value);
     // ...existing cases...
         default:
           return `<textarea rows="2">${value||""}</textarea>`;
@@ -668,7 +675,7 @@ function addActivityStatus(
     });
 
     function collectActivity(div) {
-      const inputs = div.querySelectorAll("input[type=text]");
+      const inputs = div.querySelectorAll(":scope > input[type=text]");
       const keyName = inputs[0]?.value || "";
       const label = inputs[1]?.value || "";
       const title = inputs[2]?.value || "";
@@ -708,6 +715,9 @@ function addActivityStatus(
             value: row.querySelector(".gantt-value")?.value || ""
           })).filter(entry => entry.day || entry.start || entry.end || entry.value)
         };
+      }
+      else if (type === "hierarchy") {
+        value = collectHierarchyNodes(valueField.querySelector(".hierarchy-roots"));
       }
       else if (type === "kpicards") {
         value = Array.from(valueField.querySelectorAll("tbody tr")).map(row => ({
@@ -1075,6 +1085,78 @@ function addActivityStatus(
         .replace(/"/g, "&quot;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;");
+    }
+
+    function parseHierarchyRoots(value) {
+      if (Array.isArray(value)) return value;
+      if (typeof value === "string" && value.trim()) {
+        try {
+          const parsed = JSON.parse(value);
+          if (Array.isArray(parsed)) return parsed;
+          if (parsed && Array.isArray(parsed.roots)) return parsed.roots;
+          if (parsed && typeof parsed === "object") return [parsed];
+        } catch (error) {
+          console.warn("Unable to parse hierarchy data:", error);
+        }
+      }
+      if (value && typeof value === "object") {
+        if (Array.isArray(value.roots)) return value.roots;
+        return [value];
+      }
+      return [];
+    }
+
+    function getHierarchyField(value) {
+      const roots = parseHierarchyRoots(value);
+      if (roots.length === 0 && (value === undefined || value === null || value === "")) {
+        roots.push({ designation: "CEO", employeeName: "", children: [] });
+      }
+      return `<div class="hierarchy-editor">
+        <div class="hierarchy-roots">${roots.map(getHierarchyNodeEditor).join("")}</div>
+        <button type="button" onclick="addHierarchyRoot(this)">+ Add top-level role</button>
+      </div>`;
+    }
+
+    function getHierarchyNodeEditor(node = {}) {
+      const children = Array.isArray(node.children) ? node.children : [];
+      return `<div class="hierarchy-node-editor">
+        <div class="hierarchy-node-fields">
+          <input type="text" class="hierarchy-designation" value="${escapeEditorAttribute(node.designation)}" placeholder="Designation (e.g. CEO)">
+          <input type="text" class="hierarchy-person" value="${escapeEditorAttribute(node.employeeName || node.name)}" placeholder="Employee name (optional)">
+          <button type="button" onclick="addHierarchyChild(this)">+ Add direct report</button>
+          <button type="button" onclick="removeHierarchyNode(this)">Remove</button>
+        </div>
+        <div class="hierarchy-children">${children.map(getHierarchyNodeEditor).join("")}</div>
+      </div>`;
+    }
+
+    function addHierarchyRoot(button) {
+      const roots = button.parentElement.querySelector(".hierarchy-roots");
+      roots.insertAdjacentHTML("beforeend", getHierarchyNodeEditor());
+      roots.lastElementChild.querySelector(".hierarchy-designation").focus();
+    }
+
+    function addHierarchyChild(button) {
+      const node = button.closest(".hierarchy-node-editor");
+      const children = node.querySelector(":scope > .hierarchy-children");
+      children.insertAdjacentHTML("beforeend", getHierarchyNodeEditor());
+      children.lastElementChild.querySelector(".hierarchy-designation").focus();
+    }
+
+    function removeHierarchyNode(button) {
+      button.closest(".hierarchy-node-editor").remove();
+    }
+
+    function collectHierarchyNodes(container) {
+      if (!container) return [];
+      return Array.from(container.children).map(node => {
+        const children = node.querySelector(":scope > .hierarchy-children");
+        return {
+          designation: node.querySelector(":scope > .hierarchy-node-fields .hierarchy-designation").value.trim(),
+          employeeName: node.querySelector(":scope > .hierarchy-node-fields .hierarchy-person").value.trim(),
+          children: collectHierarchyNodes(children)
+        };
+      }).filter(node => node.designation || node.employeeName || node.children.length > 0);
     }
 
     function addMultipleEntryRow(button) {

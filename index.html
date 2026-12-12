@@ -82,6 +82,26 @@ input:checked+.slider:before { transform:translateX(20px);}
 .kpi-card-change { display:inline-flex; align-items:center; margin-top:8px; padding:4px 9px; border-radius:999px; font-size:12px; font-weight:800; }
 .kpi-card-change.up { background:#dcfce7; color:#15803d; }
 .kpi-card-change.down { background:#fee2e2; color:#b91c1c; }
+.hierarchy-chart { width:100%; overflow-x:auto; margin-top:8px; padding:18px 12px 12px; box-sizing:border-box; border:1px solid #dfe7ef; border-radius:10px; background:#fff; }
+.hierarchy-tree,
+.hierarchy-tree ul { display:flex; justify-content:center; position:relative; margin:0; padding:20px 0 0; list-style:none; }
+.hierarchy-tree { padding-top:0; }
+.hierarchy-tree li { position:relative; padding:20px 10px 0; text-align:center; list-style:none; }
+.hierarchy-tree > li { padding-top:0; }
+.hierarchy-tree li::before,
+.hierarchy-tree li::after { position:absolute; top:0; right:50%; width:50%; height:20px; border-top:2px solid #cbd5e1; content:""; }
+.hierarchy-tree li::after { right:auto; left:50%; border-left:2px solid #cbd5e1; }
+.hierarchy-tree li:only-child::before,
+.hierarchy-tree li:only-child::after { display:none; }
+.hierarchy-tree li:only-child { padding-top:0; }
+.hierarchy-tree li:first-child::before,
+.hierarchy-tree li:last-child::after { border:0; }
+.hierarchy-tree li:last-child::before { border-right:2px solid #cbd5e1; border-radius:0 6px 0 0; }
+.hierarchy-tree li:first-child::after { border-radius:6px 0 0 0; }
+.hierarchy-tree ul::before { position:absolute; top:0; left:50%; width:0; height:20px; border-left:2px solid #cbd5e1; content:""; }
+.hierarchy-node-card { display:inline-flex; min-width:140px; max-width:220px; flex-direction:column; gap:4px; padding:12px 16px; border:1px solid #bfdbfe; border-radius:10px; background:#eff6ff; box-shadow:0 3px 10px rgba(15,23,42,.08); }
+.hierarchy-node-designation { color:#1e3a8a; font-size:14px; font-weight:700; }
+.hierarchy-node-person { color:#64748b; font-size:12px; }
 .dr { display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; font-weight:700; font-size:12px; text-transform:uppercase; margin-right:6px; }
 .dr.active { background:#cffafe; color:#0f766e; }
 .dr.standby { background:#fef9c3; color:#92400e; }
@@ -506,6 +526,10 @@ function renderModule(mod,idx){
                     control = formatMultiGanttChart(act.value);
                     valueMap[act.keyName] = act.value || [];
                 }
+                else if(act.type === "hierarchy"){
+                    control = formatHierarchyChart(act.value);
+                    valueMap[act.keyName] = act.value || [];
+                }
                 else{
                     control=`<input type="text" value="${act.value||""}" readonly>`;
                 }
@@ -645,6 +669,10 @@ function renderModule(mod,idx){
                         }
                         else if(sa.type === "multigantentry"){
                             subControl = formatMultiGanttChart(sa.value);
+                            valueMap[sa.keyName] = sa.value || [];
+                        }
+                        else if(sa.type==="hierarchy"){
+                            subControl = formatHierarchyChart(sa.value);
                             valueMap[sa.keyName] = sa.value || [];
                         }
                         else{
@@ -970,6 +998,50 @@ function formatKpiCards(value) {
           <div class="kpi-card-change ${direction}">${arrow} ${escapeHtml(change)}%</div>
         </div>`;
     }).join("")}</div>`;
+}
+
+function parseHierarchyRoots(value) {
+    let parsed = value;
+    if (typeof value === "string" && value.trim()) {
+        try {
+            parsed = JSON.parse(value);
+        } catch (error) {
+            console.warn("Unable to parse hierarchy data:", error);
+            return [];
+        }
+    }
+
+    if (Array.isArray(parsed)) return parsed;
+    if (parsed && typeof parsed === "object") {
+        if (Array.isArray(parsed.roots)) return parsed.roots;
+        if (parsed.designation || parsed.title || Array.isArray(parsed.children)) return [parsed];
+    }
+    return [];
+}
+
+function formatHierarchyChart(value) {
+    const roots = parseHierarchyRoots(value);
+    if (roots.length === 0) {
+        return `<div class="hierarchy-chart"><p>No hierarchy roles defined.</p></div>`;
+    }
+
+    const renderNode = node => {
+        if (!node || typeof node !== "object") return "";
+        const designation = String(node.designation || node.title || "").trim() || "Role";
+        const employeeName = String(node.employeeName || node.name || "").trim();
+        const children = Array.isArray(node.children) ? node.children : [];
+        return `<li>
+          <div class="hierarchy-node-card">
+            <span class="hierarchy-node-designation">${escapeHtml(designation)}</span>
+            ${employeeName ? `<span class="hierarchy-node-person">${escapeHtml(employeeName)}</span>` : ""}
+          </div>
+          ${children.length ? `<ul>${children.map(renderNode).join("")}</ul>` : ""}
+        </li>`;
+    };
+
+    return `<div class="hierarchy-chart" role="group" aria-label="Hierarchy chart">
+      <ul class="hierarchy-tree">${roots.map(renderNode).join("")}</ul>
+    </div>`;
 }
 
 function formatMultiGanttChart(value) {
