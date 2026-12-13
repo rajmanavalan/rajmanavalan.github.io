@@ -48,7 +48,12 @@
     .hierarchy-editor { width:100%; }
     .hierarchy-node-editor { margin:8px 0 8px 18px; padding:10px; border-left:2px solid #bfdbfe; background:#f8fafc; }
     .hierarchy-node-fields { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
-    .hierarchy-node-fields input { min-width:160px; }
+    .hierarchy-node-fields input[type="text"] { min-width:160px; }
+    .hierarchy-partner-fields { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:8px 0 0 18px; padding:8px; border-left:2px solid #f9a8d4; background:#fff7fb; }
+    .hierarchy-partner-fields input[type="text"] { min-width:160px; }
+    .hierarchy-color-setting { display:inline-flex; align-items:center; gap:5px; font-size:13px; }
+    .hierarchy-color-setting input[type="checkbox"] { width:auto; margin:0; }
+    .hierarchy-color-setting input[type="color"] { width:32px; min-width:32px; height:28px; padding:2px; }
     .hierarchy-children { margin-left:12px; }
 
   /*pop up*/
@@ -1112,6 +1117,7 @@ function addActivityStatus(
         roots.push({ designation: "CEO", employeeName: "", children: [] });
       }
       return `<div class="hierarchy-editor">
+        <p>Add a partner or spouse to link a couple. Add their children as direct reports to show them below the pair.</p>
         <div class="hierarchy-roots">${roots.map(getHierarchyNodeEditor).join("")}</div>
         <button type="button" onclick="addHierarchyRoot(this)">+ Add top-level role</button>
       </div>`;
@@ -1119,15 +1125,63 @@ function addActivityStatus(
 
     function getHierarchyNodeEditor(node = {}) {
       const children = Array.isArray(node.children) ? node.children : [];
+      const partner = node.partner || node.spouse;
+      const hasNodeColor = isHierarchyColor(node.color);
       return `<div class="hierarchy-node-editor">
         <div class="hierarchy-node-fields">
           <input type="text" class="hierarchy-designation" value="${escapeEditorAttribute(node.designation)}" placeholder="Designation (e.g. CEO)">
           <input type="text" class="hierarchy-person" value="${escapeEditorAttribute(node.employeeName || node.name)}" placeholder="Employee name (optional)">
+          <label class="hierarchy-color-setting">
+            <input type="checkbox" class="hierarchy-node-color-enabled" ${hasNodeColor ? "checked" : ""} onchange="toggleHierarchyColor(this)">
+            <span>Custom color</span>
+            <input type="color" class="hierarchy-node-color" value="${getHierarchyColor(node.color, "#eff6ff")}" ${hasNodeColor ? "" : "disabled"}>
+          </label>
+          <button type="button" class="hierarchy-add-partner" ${partner ? "hidden" : ""} onclick="addHierarchyPartner(this)">+ Add partner / spouse</button>
           <button type="button" onclick="addHierarchyChild(this)">+ Add direct report</button>
           <button type="button" onclick="removeHierarchyNode(this)">Remove</button>
         </div>
+        ${partner ? getHierarchyPartnerEditor(partner) : ""}
         <div class="hierarchy-children">${children.map(getHierarchyNodeEditor).join("")}</div>
       </div>`;
+    }
+
+    function getHierarchyPartnerEditor(partner = {}) {
+      const hasPartnerColor = isHierarchyColor(partner.color);
+      return `<div class="hierarchy-partner-fields">
+        <input type="text" class="hierarchy-partner-designation" value="${escapeEditorAttribute(partner.designation || partner.title)}" placeholder="Partner designation (e.g. Wife)">
+        <input type="text" class="hierarchy-partner-person" value="${escapeEditorAttribute(partner.employeeName || partner.name)}" placeholder="Partner name (optional)">
+        <label class="hierarchy-color-setting">
+          <input type="checkbox" class="hierarchy-partner-color-enabled" ${hasPartnerColor ? "checked" : ""} onchange="toggleHierarchyColor(this)">
+          <span>Custom color</span>
+          <input type="color" class="hierarchy-partner-color" value="${getHierarchyColor(partner.color, "#fff1f2")}" ${hasPartnerColor ? "" : "disabled"}>
+        </label>
+        <button type="button" onclick="removeHierarchyPartner(this)">Remove partner</button>
+      </div>`;
+    }
+
+    function isHierarchyColor(value) {
+      return /^#[0-9a-f]{6}$/i.test(String(value || ""));
+    }
+
+    function getHierarchyColor(value, fallback) {
+      return isHierarchyColor(value) ? value : fallback;
+    }
+
+    function toggleHierarchyColor(checkbox) {
+      checkbox.closest(".hierarchy-color-setting").querySelector('input[type="color"]').disabled = !checkbox.checked;
+    }
+
+    function addHierarchyPartner(button) {
+      const node = button.closest(".hierarchy-node-editor");
+      node.querySelector(":scope > .hierarchy-node-fields").insertAdjacentHTML("afterend", getHierarchyPartnerEditor());
+      button.hidden = true;
+      node.querySelector(":scope > .hierarchy-partner-fields .hierarchy-partner-designation").focus();
+    }
+
+    function removeHierarchyPartner(button) {
+      const node = button.closest(".hierarchy-node-editor");
+      node.querySelector(":scope > .hierarchy-partner-fields").remove();
+      node.querySelector(":scope > .hierarchy-node-fields .hierarchy-add-partner").hidden = false;
     }
 
     function addHierarchyRoot(button) {
@@ -1151,12 +1205,24 @@ function addActivityStatus(
       if (!container) return [];
       return Array.from(container.children).map(node => {
         const children = node.querySelector(":scope > .hierarchy-children");
+        const partnerFields = node.querySelector(":scope > .hierarchy-partner-fields");
+        const partner = partnerFields ? {
+          designation: partnerFields.querySelector(".hierarchy-partner-designation").value.trim(),
+          employeeName: partnerFields.querySelector(".hierarchy-partner-person").value.trim(),
+          color: partnerFields.querySelector(".hierarchy-partner-color-enabled").checked
+            ? partnerFields.querySelector(".hierarchy-partner-color").value
+            : null
+        } : null;
         return {
           designation: node.querySelector(":scope > .hierarchy-node-fields .hierarchy-designation").value.trim(),
           employeeName: node.querySelector(":scope > .hierarchy-node-fields .hierarchy-person").value.trim(),
+          color: node.querySelector(":scope > .hierarchy-node-fields .hierarchy-node-color-enabled").checked
+            ? node.querySelector(":scope > .hierarchy-node-fields .hierarchy-node-color").value
+            : null,
+          partner: partner && (partner.designation || partner.employeeName) ? partner : null,
           children: collectHierarchyNodes(children)
         };
-      }).filter(node => node.designation || node.employeeName || node.children.length > 0);
+      }).filter(node => node.designation || node.employeeName || node.partner || node.children.length > 0);
     }
 
     function addMultipleEntryRow(button) {
