@@ -1131,6 +1131,8 @@ function addActivityStatus(
         <div class="hierarchy-node-fields">
           <input type="text" class="hierarchy-designation" value="${escapeEditorAttribute(node.designation)}" placeholder="Designation (e.g. CEO)">
           <input type="text" class="hierarchy-person" value="${escapeEditorAttribute(node.employeeName || node.name)}" placeholder="Employee name (optional)">
+          <input type="text" class="hierarchy-location" value="${escapeEditorAttribute(node.location || node.locationName)}" placeholder="Location (optional)">
+          <input type="text" class="hierarchy-id" value="${escapeEditorAttribute(node.id || node.employeeId || node.employeeID)}" placeholder="ID (optional)">
           <label class="hierarchy-color-setting">
             <input type="checkbox" class="hierarchy-node-color-enabled" ${hasNodeColor ? "checked" : ""} onchange="toggleHierarchyColor(this)">
             <span>Custom color</span>
@@ -1150,6 +1152,8 @@ function addActivityStatus(
       return `<div class="hierarchy-partner-fields">
         <input type="text" class="hierarchy-partner-designation" value="${escapeEditorAttribute(partner.designation || partner.title)}" placeholder="Partner designation (e.g. Wife)">
         <input type="text" class="hierarchy-partner-person" value="${escapeEditorAttribute(partner.employeeName || partner.name)}" placeholder="Partner name (optional)">
+        <input type="text" class="hierarchy-partner-location" value="${escapeEditorAttribute(partner.location || partner.locationName)}" placeholder="Partner location (optional)">
+        <input type="text" class="hierarchy-partner-id" value="${escapeEditorAttribute(partner.id || partner.employeeId || partner.employeeID)}" placeholder="Partner ID (optional)">
         <label class="hierarchy-color-setting">
           <input type="checkbox" class="hierarchy-partner-color-enabled" ${hasPartnerColor ? "checked" : ""} onchange="toggleHierarchyColor(this)">
           <span>Custom color</span>
@@ -1209,6 +1213,8 @@ function addActivityStatus(
         const partner = partnerFields ? {
           designation: partnerFields.querySelector(".hierarchy-partner-designation").value.trim(),
           employeeName: partnerFields.querySelector(".hierarchy-partner-person").value.trim(),
+          location: partnerFields.querySelector(".hierarchy-partner-location").value.trim(),
+          id: partnerFields.querySelector(".hierarchy-partner-id").value.trim(),
           color: partnerFields.querySelector(".hierarchy-partner-color-enabled").checked
             ? partnerFields.querySelector(".hierarchy-partner-color").value
             : null
@@ -1216,13 +1222,15 @@ function addActivityStatus(
         return {
           designation: node.querySelector(":scope > .hierarchy-node-fields .hierarchy-designation").value.trim(),
           employeeName: node.querySelector(":scope > .hierarchy-node-fields .hierarchy-person").value.trim(),
+          location: node.querySelector(":scope > .hierarchy-node-fields .hierarchy-location").value.trim(),
+          id: node.querySelector(":scope > .hierarchy-node-fields .hierarchy-id").value.trim(),
           color: node.querySelector(":scope > .hierarchy-node-fields .hierarchy-node-color-enabled").checked
             ? node.querySelector(":scope > .hierarchy-node-fields .hierarchy-node-color").value
             : null,
-          partner: partner && (partner.designation || partner.employeeName) ? partner : null,
+          partner: partner && (partner.designation || partner.employeeName || partner.location || partner.id) ? partner : null,
           children: collectHierarchyNodes(children)
         };
-      }).filter(node => node.designation || node.employeeName || node.partner || node.children.length > 0);
+      }).filter(node => node.designation || node.employeeName || node.location || node.id || node.partner || node.children.length > 0);
     }
 
     function addMultipleEntryRow(button) {

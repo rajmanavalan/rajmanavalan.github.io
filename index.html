@@ -1038,14 +1038,18 @@ function formatHierarchyChart(value) {
         if (!node || typeof node !== "object") return "";
         const designation = String(node.designation || node.title || "").trim() || "Role";
         const employeeName = String(node.employeeName || node.name || "").trim();
+        const location = String(node.location || node.locationName || "").trim();
+        const employeeId = String(node.id || node.employeeId || node.employeeID || "").trim();
         const partner = node.partner || node.spouse;
         const children = Array.isArray(node.children) ? node.children : [];
-        const renderPerson = (title, name, className = "", color = "") => {
+        const renderPerson = (title, name, locationName = "", idValue = "", className = "", color = "") => {
           const safeColor = /^#[0-9a-f]{6}$/i.test(String(color || "")) ? color : "";
           const colorStyle = safeColor ? ` style="--hierarchy-node-color:${safeColor}"` : "";
           return `<div class="hierarchy-node-card ${className}"${colorStyle}>
           <span class="hierarchy-node-designation">${escapeHtml(String(title || "Role"))}</span>
           ${name ? `<span class="hierarchy-node-person">${escapeHtml(name)}</span>` : ""}
+          ${locationName ? `<span class="hierarchy-node-person"><strong>Location:</strong> ${escapeHtml(locationName)}</span>` : ""}
+          ${idValue ? `<span class="hierarchy-node-person"><strong>ID:</strong> ${escapeHtml(idValue)}</span>` : ""}
         </div>`;
         };
         const hasPartner = partner && typeof partner === "object" &&
@@ -1053,8 +1057,8 @@ function formatHierarchyChart(value) {
         return `<li>
           <div class="hierarchy-family">
             <div class="hierarchy-couple">
-              ${renderPerson(designation, employeeName, "", node.color)}
-              ${hasPartner ? `<span class="hierarchy-partner-link" aria-hidden="true"></span>${renderPerson(partner.designation || partner.title || "Partner", String(partner.employeeName || partner.name || "").trim(), "partner", partner.color)}` : ""}
+              ${renderPerson(designation, employeeName, location, employeeId, "", node.color)}
+              ${hasPartner ? `<span class="hierarchy-partner-link" aria-hidden="true"></span>${renderPerson(partner.designation || partner.title || "Partner", String(partner.employeeName || partner.name || "").trim(), String(partner.location || partner.locationName || "").trim(), String(partner.id || partner.employeeId || partner.employeeID || "").trim(), "partner", partner.color)}` : ""}
             </div>
           </div>
           ${children.length ? `<ul>${children.map(renderNode).join("")}</ul>` : ""}
