@@ -116,6 +116,16 @@ input:checked+.slider:before { transform:translateX(20px);}
 .dr.standby { background:#fef9c3; color:#92400e; }
 .dr.planned { background:#ede9fe; color:#7c3aed; }
 .dr.disabled { background:#e2e8f0; color:#334155; }
+.timewarn-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; }
+.timewarn-card { padding:14px; border:1px solid #dfe7ef; border-left:5px solid #22c55e; border-radius:10px; background:#fff; box-shadow:0 3px 10px rgba(15,23,42,.06); }
+.timewarn-card.amber { border-left-color:#f59e0b; }
+.timewarn-card.red { border-left-color:#ef4444; }
+.timewarn-name { color:#1e293b; font-size:16px; font-weight:700; overflow-wrap:anywhere; }
+.timewarn-detail { margin-top:6px; color:#64748b; font-size:13px; }
+.timewarn-status { display:inline-block; margin-top:10px; padding:5px 10px; border-radius:999px; color:#fff; background:#22c55e; font-size:12px; font-weight:700; }
+.timewarn-status.amber { background:#f59e0b; color:#1f2937; }
+.timewarn-status.red { background:#ef4444; }
+.timewarn-empty { padding:12px; border:1px dashed #cbd5e1; border-radius:8px; color:#64748b; }
 /*wo*/
 #wordCloud { width:70%; height:500px; border:1px solid #ccc; margin:auto; background:white; }
 .wordcloud-card {
@@ -527,6 +537,10 @@ function renderModule(mod,idx){
                     control = formatMultipleEntryGrid(act.value);
                     valueMap[act.keyName] = act.value || [];
                 }
+                else if(act.type === "timewarn"){
+                    control = formatTimeWarnEntries(act.value);
+                    valueMap[act.keyName] = act.value || [];
+                }
                 else if(act.type === "kpicards"){
                     control = formatKpiCards(act.value);
                     valueMap[act.keyName] = act.value || [];
@@ -670,6 +684,10 @@ function renderModule(mod,idx){
                         }
                         else if(sa.type === "multipleentry"){
                             subControl = formatMultipleEntryGrid(sa.value);
+                            valueMap[sa.keyName] = sa.value || [];
+                        }
+                        else if(sa.type === "timewarn"){
+                            subControl = formatTimeWarnEntries(sa.value);
                             valueMap[sa.keyName] = sa.value || [];
                         }
                         else if(sa.type === "kpicards"){
@@ -915,6 +933,62 @@ function formatStatusHistory(statusActivities) {
             </div>
         `;
     }).join('');
+}
+
+function parseTimeWarnEntries(value) {
+    if (Array.isArray(value)) return value;
+    if (value && typeof value === "object") return [value];
+    if (typeof value === "string" && value.trim()) {
+        try {
+            const parsed = JSON.parse(value);
+            if (Array.isArray(parsed)) return parsed;
+            if (parsed && typeof parsed === "object") return [parsed];
+        } catch (error) {
+            return [];
+        }
+    }
+    return [];
+}
+
+function formatTimeWarnEntries(value) {
+    const entries = parseTimeWarnEntries(value);
+    if (!entries.length) return `<div class="timewarn-empty">No TimeWarn entries</div>`;
+
+    const now = Date.now();
+    return `<div class="timewarn-grid">${entries.map(entry => {
+        const name = escapeHtml(entry.name || entry.device || entry.key || "Unnamed item");
+        const recordedDate = entry.lastCharged || entry.dateTime || entry.datetime || "";
+        const parsedDate = recordedDate ? new Date(recordedDate) : null;
+        const validDate = parsedDate && Number.isFinite(parsedDate.getTime());
+        const warningDays = Math.max(1, Number(entry.warningDays ?? entry.warnAfterDays) || 4);
+        const criticalDays = Math.max(1, Number(entry.criticalDays ?? entry.criticalAfterDays) || 6);
+        let days = null;
+        let statusClass = "green";
+        let statusText = "Date not set";
+
+        if (validDate) {
+            days = Math.floor((now - parsedDate.getTime()) / 86400000);
+            if (days >= criticalDays) {
+                statusClass = "red";
+                statusText = entry.rechargeNeededMessage || "Recharge Needed";
+            } else if (days >= warningDays) {
+                statusClass = "amber";
+                statusText = entry.soonRechargeMessage || "Soon Recharge";
+            } else {
+                statusText = "OK";
+            }
+        }
+
+        const dateText = validDate ? escapeHtml(parsedDate.toLocaleString()) : "—";
+        const elapsedText = days === null ? "" : `<div class="timewarn-detail">Days since date: <strong>${days}</strong></div>`;
+        return `<div class="timewarn-card ${statusClass}">
+            <div class="timewarn-name">${name}</div>
+            <div class="timewarn-detail">Recorded: <strong>${dateText}</strong></div>
+            ${elapsedText}
+            <span class="timewarn-status ${statusClass}">${escapeHtml(statusText)}</span>
+            <div class="timewarn-detail">Warn: ${warningDays} days · Critical: ${criticalDays} days</div>
+        </div>`;
+    }).join("")}</div>`;
 }
 
 function formatMultipleEntryGrid(value) {

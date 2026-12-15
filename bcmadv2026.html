@@ -45,6 +45,9 @@
       height:100%; background:#3b82f6; border-radius:inherit; transition:width .15s ease;
     }
     .kpi-progress-label { display:block; margin-top:4px; color:#555; font-size:12px; }
+    .timewarn-editor { width:100%; min-width:720px; }
+    .timewarn-editor table { margin-top:6px; }
+    .timewarn-editor input { width:100%; box-sizing:border-box; }
     .hierarchy-editor { width:100%; }
     .hierarchy-node-editor { margin:8px 0 8px 18px; padding:10px; border-left:2px solid #bfdbfe; background:#f8fafc; }
     .hierarchy-node-fields { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
@@ -426,10 +429,10 @@
 
     function getTypeOptions(selected) {
       const types = [
-        "text","html","wordcloud","boolean","int","chartfloat","float","percentage","kpicards","formula","slider","timeline","duration","severity","rag","trend","dr","multipleentry","multigantentry","hierarchy"
+        "text","html","wordcloud","boolean","int","chartfloat","float","percentage","kpicards","formula","slider","timeline","duration","severity","rag","trend","dr","multipleentry","multigantentry","timewarn","hierarchy"
       ];
       return types.map(t=>{
-        const label = t === "dr" ? "DR" : t === "kpicards" ? "KPI Cards" : t === "multipleentry" ? "Multiple Entry" : t === "multigantentry" ? "Multi Gantt Entry" : t === "hierarchy" ? "Hierarchy" : t[0].toUpperCase()+t.slice(1);
+        const label = t === "dr" ? "DR" : t === "timewarn" ? "TimeWarn" : t === "kpicards" ? "KPI Cards" : t === "multipleentry" ? "Multiple Entry" : t === "multigantentry" ? "Multi Gantt Entry" : t === "hierarchy" ? "Hierarchy" : t[0].toUpperCase()+t.slice(1);
         return `<option value="${t}" ${t===selected?"selected":""}>${label}</option>`;
       }).join("");
     }
@@ -553,6 +556,8 @@
         }
         case "multipleentry":
           return getMultipleEntryField(value);
+        case "timewarn":
+          return getTimeWarnField(value);
         case "multigantentry":
           return getMultiGanttEntryField(value);
         case "hierarchy":
@@ -707,6 +712,16 @@ function addActivityStatus(
           rag: row.querySelector(".multiple-rag")?.value || "",
           dateTime: row.querySelector(".multiple-datetime")?.value || ""
         })).filter(entry => entry.key || entry.value || entry.rag || entry.dateTime);
+      }
+      else if (type === "timewarn") {
+        value = Array.from(valueField.querySelectorAll("tbody tr")).map(row => ({
+          name: row.querySelector(".timewarn-name")?.value.trim() || "",
+          lastCharged: row.querySelector(".timewarn-datetime")?.value || "",
+          warningDays: Number(row.querySelector(".timewarn-warning-days")?.value) || 4,
+          criticalDays: Number(row.querySelector(".timewarn-critical-days")?.value) || 6,
+          soonRechargeMessage: row.querySelector(".timewarn-soon-message")?.value.trim() || "",
+          rechargeNeededMessage: row.querySelector(".timewarn-critical-message")?.value.trim() || ""
+        })).filter(entry => entry.name || entry.lastCharged);
       }
       else if (type === "multigantentry") {
         value = {
@@ -1036,6 +1051,69 @@ function addActivityStatus(
     navigator.clipboard.writeText(html).then(() => {
       alert("✅ HTML copied to clipboard!");
     });
+  }
+
+  function parseTimeWarnEntries(value) {
+    if (Array.isArray(value)) return value;
+    if (value && typeof value === "object") return [value];
+    if (typeof value === "string" && value.trim()) {
+      try {
+        const parsed = JSON.parse(value);
+        if (Array.isArray(parsed)) return parsed;
+        if (parsed && typeof parsed === "object") return [parsed];
+      } catch (error) {
+        return [];
+      }
+    }
+    return [];
+  }
+
+  function toDateTimeLocal(value) {
+    if (!value) return "";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return String(value);
+    const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+    return localDate.toISOString().slice(0, 16);
+  }
+
+  function getTimeWarnField(value) {
+    const entries = parseTimeWarnEntries(value);
+    if (entries.length === 0) entries.push({ name: "", lastCharged: "", warningDays: 4, criticalDays: 6 });
+    return `<div class="multiple-entry-editor timewarn-editor">
+      <p>Set the warning and critical thresholds and the messages shown for each status. Defaults match Device Tracker.</p>
+      <table>
+        <thead><tr><th>Device / Item</th><th>Last Charged / Date</th><th>Warn After (days)</th><th>Critical After (days)</th><th>Soon Recharge Message</th><th>Recharge Needed Message</th><th></th></tr></thead>
+        <tbody>${entries.map(getTimeWarnRow).join("")}</tbody>
+      </table>
+      <button type="button" onclick="addTimeWarnRow(this)">+ Add TimeWarn Entry</button>
+    </div>`;
+  }
+
+  function getTimeWarnRow(entry = {}) {
+    return `<tr>
+      <td><input type="text" class="timewarn-name" value="${escapeEditorAttribute(entry.name || entry.device || entry.key || "")}" placeholder="Device / item name"></td>
+      <td><input type="datetime-local" class="timewarn-datetime" value="${escapeEditorAttribute(toDateTimeLocal(entry.lastCharged || entry.dateTime || entry.datetime || ""))}"></td>
+      <td><input type="number" min="1" class="timewarn-warning-days" value="${escapeEditorAttribute(entry.warningDays ?? entry.warnAfterDays ?? 4)}"></td>
+      <td><input type="number" min="1" class="timewarn-critical-days" value="${escapeEditorAttribute(entry.criticalDays ?? entry.criticalAfterDays ?? 6)}"></td>
+      <td><input type="text" class="timewarn-soon-message" value="${escapeEditorAttribute(entry.soonRechargeMessage ?? "Soon Recharge")}" placeholder="Soon Recharge"></td>
+      <td><input type="text" class="timewarn-critical-message" value="${escapeEditorAttribute(entry.rechargeNeededMessage ?? "Recharge Needed")}" placeholder="Recharge Needed"></td>
+      <td><button type="button" onclick="removeTimeWarnRow(this)">X</button></td>
+    </tr>`;
+  }
+
+  function addTimeWarnRow(button) {
+    const tbody = button.parentElement.querySelector("tbody");
+    const template = document.createElement("template");
+    template.innerHTML = getTimeWarnRow({
+      lastCharged: new Date().toISOString(), warningDays: 4, criticalDays: 6
+    });
+    tbody.appendChild(template.content.firstElementChild);
+  }
+
+  function removeTimeWarnRow(button) {
+    const tbody = button.closest("tbody");
+    button.closest("tr").remove();
+    if (!tbody.querySelector("tr")) tbody.innerHTML = getTimeWarnRow({});
   }
 
   function parseMultipleEntries(value) {
