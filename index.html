@@ -980,16 +980,53 @@ function formatTimeWarnEntries(value) {
         }
 
         const dateText = validDate ? escapeHtml(parsedDate.toLocaleString()) : "—";
-        const elapsedText = days === null ? "" : `<div class="timewarn-detail">Days since date: <strong>${days}</strong></div>`;
-        return `<div class="timewarn-card ${statusClass}">
+        return `<div class="timewarn-card ${statusClass}" data-recorded-date="${escapeHtml(recordedDate)}" data-warning-days="${warningDays}" data-critical-days="${criticalDays}" data-soon-message="${escapeHtml(entry.soonRechargeMessage || "Soon Recharge")}" data-critical-message="${escapeHtml(entry.rechargeNeededMessage || "Recharge Needed")}">
             <div class="timewarn-name">${name}</div>
             <div class="timewarn-detail">Recorded: <strong>${dateText}</strong></div>
-            ${elapsedText}
+            <div class="timewarn-detail timewarn-elapsed" ${days === null ? "hidden" : ""}>${days === null ? "" : `Days since Recorded: <strong>${days}</strong>`}</div>
             <span class="timewarn-status ${statusClass}">${escapeHtml(statusText)}</span>
             <div class="timewarn-detail">Warn: ${warningDays} days · Critical: ${criticalDays} days</div>
         </div>`;
     }).join("")}</div>`;
 }
+
+function updateTimeWarnCards() {
+    const now = Date.now();
+    document.querySelectorAll(".timewarn-card[data-recorded-date]").forEach(card => {
+        const recordedDate = card.dataset.recordedDate;
+        const parsedDate = recordedDate ? new Date(recordedDate) : null;
+        const validDate = parsedDate && Number.isFinite(parsedDate.getTime());
+        const elapsed = card.querySelector(".timewarn-elapsed");
+        const status = card.querySelector(".timewarn-status");
+        let statusClass = "green";
+        let statusText = "Date not set";
+
+        if (validDate) {
+            const days = Math.floor((now - parsedDate.getTime()) / 86400000);
+            elapsed.hidden = false;
+            elapsed.innerHTML = `Days since Recorded: <strong>${days}</strong>`;
+            if (days >= Number(card.dataset.criticalDays)) {
+                statusClass = "red";
+                statusText = card.dataset.criticalMessage;
+            } else if (days >= Number(card.dataset.warningDays)) {
+                statusClass = "amber";
+                statusText = card.dataset.soonMessage;
+            } else {
+                statusText = "OK";
+            }
+        } else {
+            elapsed.hidden = true;
+        }
+
+        card.classList.remove("green", "amber", "red");
+        card.classList.add(statusClass);
+        status.classList.remove("green", "amber", "red");
+        status.classList.add(statusClass);
+        status.textContent = statusText;
+    });
+}
+
+setInterval(updateTimeWarnCards, 60000);
 
 function formatMultipleEntryGrid(value) {
     let entries = Array.isArray(value) ? value : [];
