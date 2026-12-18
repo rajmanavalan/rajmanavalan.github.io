@@ -24,6 +24,31 @@ h1 { text-align:center; color:var(--primary);}
 .activity input[type="text"], .activity input[type="number"], .activity textarea {
   width:100%; padding:8px 10px; border:1px solid #cfe0ef; border-radius:8px; background:#fff; color:#2a374a; box-sizing:border-box;
 }
+.text-display {
+    position:relative;
+    margin-top:2px;
+    overflow:hidden;
+    border:1px solid #dbeafe;
+    border-radius:10px;
+    background:linear-gradient(135deg,#f8fbff 0%,#fff 72%);
+    box-shadow:0 2px 8px rgba(30,64,175,.06);
+}
+.text-display::before {
+    position:absolute;
+    inset:0 auto 0 0;
+    width:4px;
+    background:linear-gradient(180deg,#0b6fa4,#38bdf8);
+    content:"";
+}
+.text-display-content {
+    padding:15px 17px;
+    color:#26364b;
+    font-size:15px;
+    line-height:1.7;
+    overflow-wrap:anywhere;
+    white-space:pre-wrap;
+}
+.text-display-content.empty { color:#94a3b8; font-style:italic; }
 .activity input[readonly], .activity input:disabled { background:#f8fafc; color:#475569; cursor:not-allowed;}
 .switch { position:relative; display:inline-block; width:40px; height:20px;}
 .switch input { opacity:0; width:0; height:0;}
@@ -488,8 +513,16 @@ function renderModule(mod,idx){
                 }
                 else if(act.type==="severity"){
                     const value = String(act.value||"").toLowerCase();
-                    control=`<span class="severity ${value}">${value.toUpperCase()}</span>`;
+                    control=formatSeverityDisplay(value);
                     valueMap[act.keyName]=value;
+                }
+                else if(act.type==="duration"){
+                    control=formatTextDisplay(act.value);
+                    valueMap[act.keyName]=act.value || "";
+                }
+                else if(act.type==="timeline"){
+                    control=formatTextDisplay(formatTimelineValue(act.value));
+                    valueMap[act.keyName]=act.value || "";
                 }
                 else if(act.type==="trend"){
                     const value = String(act.value||"").toLowerCase();
@@ -521,7 +554,7 @@ function renderModule(mod,idx){
                 }
                 else if(act.type==="text"){
                     let result=stringParse(act.value,valueMap);
-                    control=`<textarea readonly rows="3" style="width:100%;resize:vertical;background:#eee;color:#555;border:1px solid #ccc;border-radius:4px;padding:6px;">${result||""}</textarea>`;
+                    control=formatTextDisplay(result);
                 }
                 else if(act.type==="html"){
                     let result=stringParse(act.value,valueMap);
@@ -660,8 +693,16 @@ function renderModule(mod,idx){
                         }
                         else if(sa.type==="severity"){
                             const val = String(sa.value||"").toLowerCase();
-                            subControl=`<span class="severity ${val}">${val.toUpperCase()}</span>`;
+                            subControl=formatSeverityDisplay(val);
                             valueMap[sa.keyName]=val;
+                        }
+                        else if(sa.type==="duration"){
+                            subControl=formatTextDisplay(sa.value);
+                            valueMap[sa.keyName]=sa.value || "";
+                        }
+                        else if(sa.type==="timeline"){
+                            subControl=formatTextDisplay(formatTimelineValue(sa.value));
+                            valueMap[sa.keyName]=sa.value || "";
                         }
                         else if(sa.type==="trend"){
                             const val = String(sa.value||"").toLowerCase();
@@ -671,7 +712,7 @@ function renderModule(mod,idx){
                             valueMap[sa.keyName]=val;
                         }
                         else if(sa.type==="text"){
-                            subControl=`<textarea readonly rows="3" style="width:100%;background:#eee;color:#555;border:1px solid #ccc;border-radius:4px;padding:6px;">${sa.value||""}</textarea>`;
+                            subControl=formatTextDisplay(sa.value);
                         }
                         else if(sa.type==="html"){
                             subControl=`${sa.value||""}`;
@@ -893,6 +934,25 @@ function escapeHtml(value) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+}
+
+function formatTextDisplay(value) {
+    const text = String(value ?? "");
+    const isEmpty = text.trim() === "";
+    return `<div class="text-display">
+        <div class="text-display-content${isEmpty ? " empty" : ""}">${isEmpty ? "No text provided" : escapeHtml(text)}</div>
+    </div>`;
+}
+
+function formatSeverityDisplay(value) {
+    const severity = ["low", "medium", "high", "critical"].includes(value) ? value : "low";
+    return `<div class="text-display"><div class="text-display-content"><span class="severity ${severity}">${escapeHtml(severity.toUpperCase())}</span></div></div>`;
+}
+
+function formatTimelineValue(value) {
+    if (!value) return "";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
 function formatTruncatedText(value, maxLength = 40) {
