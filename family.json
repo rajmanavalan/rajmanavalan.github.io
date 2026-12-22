@@ -1,0 +1,557 @@
+[
+  {
+    "id": 2,
+    "module": "AIPrompt",
+    "purpose": "AIPrompt",
+    "activities": [
+      {
+        "keyName": "A",
+        "label": "Example",
+        "title": "",
+        "type": "text",
+        "value": "Give the description of activity here",
+        "showChart": false,
+        "statusActivities": [
+          {
+            "status": "Status_Label",
+            "color": "#f73bd4",
+            "dateTime": "2026-12-05T10:32"
+          }
+        ],
+        "subActivities": [
+          {
+            "keyName": "A1",
+            "label": "Example 1",
+            "title": "",
+            "type": "boolean",
+            "value": "true",
+            "showChart": false,
+            "statusActivities": [
+              {
+                "status": "optional",
+                "color": "#98436c",
+                "dateTime": "2026-12-05T10:48"
+              }
+            ],
+            "subActivities": []
+          },
+          {
+            "keyName": "A2",
+            "label": "Example 2",
+            "title": "",
+            "type": "int",
+            "value": "10",
+            "showChart": false,
+            "statusActivities": [
+              {
+                "status": "optional",
+                "color": "#7f2598",
+                "dateTime": "2026-12-05T10:48"
+              }
+            ],
+            "subActivities": []
+          },
+          {
+            "keyName": "A3",
+            "label": "Example 3",
+            "title": "",
+            "type": "chartfloat",
+            "value": "12.99",
+            "showChart": false,
+            "statusActivities": [],
+            "subActivities": []
+          },
+          {
+            "keyName": "A4",
+            "label": "Example 4",
+            "title": "",
+            "type": "float",
+            "value": "14.99",
+            "showChart": false,
+            "statusActivities": [],
+            "subActivities": []
+          },
+          {
+            "keyName": "A5",
+            "label": "Example 5",
+            "title": "",
+            "type": "percentage",
+            "value": "45",
+            "showChart": false,
+            "statusActivities": [],
+            "subActivities": []
+          },
+          {
+            "keyName": "A6",
+            "label": "Example 6",
+            "title": "",
+            "type": "kpicards",
+            "value": [
+              {
+                "title": "KPI1",
+                "value": 12,
+                "maxValue": 100,
+                "change": 1,
+                "direction": "up"
+              },
+              {
+                "title": "KPI2",
+                "value": 35,
+                "maxValue": 100,
+                "change": 0.01,
+                "direction": "down"
+              },
+              {
+                "title": "KPI3",
+                "value": 880,
+                "maxValue": 1000,
+                "change": 0.05,
+                "direction": "up"
+              },
+              {
+                "title": "KPI4",
+                "value": 878,
+                "maxValue": 1000,
+                "change": 0.09,
+                "direction": "down"
+              }
+            ],
+            "showChart": false,
+            "statusActivities": [],
+            "subActivities": []
+          },
+          {
+            "keyName": "A7",
+            "label": "Example 7",
+            "title": "",
+            "type": "formula",
+            "value": "(A2+A3)*100",
+            "showChart": false,
+            "statusActivities": [],
+            "subActivities": []
+          },
+          {
+            "keyName": "A8",
+            "label": "Example 8",
+            "title": "",
+            "type": "slider",
+            "value": "87",
+            "showChart": false,
+            "statusActivities": [],
+            "subActivities": []
+          },
+          {
+            "keyName": "A9",
+            "label": "Example 9",
+            "title": "",
+            "type": "timeline",
+            "value": "2026-12-05T10:39",
+            "showChart": false,
+            "statusActivities": [],
+            "subActivities": []
+          },
+          {
+            "keyName": "A10",
+            "label": "Example 10",
+            "title": "",
+            "type": "duration",
+            "value": "2 days",
+            "showChart": false,
+            "statusActivities": [],
+            "subActivities": []
+          },
+          {
+            "keyName": "A11",
+            "label": "Example 11",
+            "title": "",
+            "type": "severity",
+            "value": "medium",
+            "showChart": false,
+            "statusActivities": [],
+            "subActivities": []
+          },
+          {
+            "keyName": "A12",
+            "label": "Example 12",
+            "title": "",
+            "type": "rag",
+            "value": "amber",
+            "showChart": false,
+            "statusActivities": [],
+            "subActivities": []
+          },
+          {
+            "keyName": "A13",
+            "label": "Example 13",
+            "title": "",
+            "type": "trend",
+            "value": "up",
+            "showChart": false,
+            "statusActivities": [],
+            "subActivities": []
+          },
+          {
+            "keyName": "A14",
+            "label": "Example 14",
+            "title": "",
+            "type": "dr",
+            "value": "standby",
+            "showChart": false,
+            "statusActivities": [],
+            "subActivities": []
+          },
+          {
+            "keyName": "A15",
+            "label": "Example 15",
+            "title": "",
+            "type": "multipleentry",
+            "value": [
+              {
+                "key": "Key1",
+                "value": "You can use numeric or text 1",
+                "rag": "red",
+                "dateTime": "2026-12-05T10:42"
+              },
+              {
+                "key": "Key2",
+                "value": "You can use numeric or text 2",
+                "rag": "green",
+                "dateTime": "2026-12-05T10:42"
+              }
+            ],
+            "showChart": false,
+            "statusActivities": [],
+            "subActivities": []
+          },
+          {
+            "keyName": "A16",
+            "label": "Example 16",
+            "title": "",
+            "type": "wordcloud",
+            "value": "Movie:5,Dinner:4,Walking:4,Shopping:3,Temple Visit:3",
+            "showChart": false,
+            "statusActivities": [],
+            "subActivities": []
+          },
+          {
+            "keyName": "A17",
+            "label": "Example 17",
+            "title": "",
+            "type": "html",
+            "value": "<p>Your text here</p>",
+            "showChart": false,
+            "statusActivities": [
+              {
+                "status": "Optional Status as required",
+                "color": "#14d411",
+                "dateTime": "2026-12-05T10:47"
+              }
+            ],
+            "subActivities": []
+          }
+        ]
+      },
+      {
+        "keyName": "Kanban1",
+        "label": "Kanban1",
+        "title": "",
+        "type": "kanban",
+        "value": [
+          {
+            "title": "Kanban Board",
+            "tasks": [
+              {
+                "heading": "MOT",
+                "subheading": "RJ63",
+                "description": "Deadline 12-01-2027",
+                "stage": "first",
+                "timeWarn": null,
+                "createdAt": "2026-12-21T08:29:02.778Z",
+                "updatedAt": "2026-12-21T08:30:41.319Z"
+              }
+            ]
+          }
+        ],
+        "showChart": false,
+        "statusActivities": [],
+        "subActivities": []
+      },
+      {
+        "keyName": "A19",
+        "label": "Reminder",
+        "title": "",
+        "type": "timewarn",
+        "value": [
+          {
+            "name": "Office Rent",
+            "lastCharged": "2026-12-19T10:41",
+            "warningDays": 26,
+            "criticalDays": 30,
+            "soonRechargeMessage": "First Reminder",
+            "rechargeNeededMessage": "Urgent"
+          },
+          {
+            "name": "Payroll",
+            "lastCharged": "2026-11-26T10:42",
+            "warningDays": 26,
+            "criticalDays": 30,
+            "soonRechargeMessage": "Run Payroll Remider",
+            "rechargeNeededMessage": "Deadline"
+          }
+        ],
+        "showChart": false,
+        "statusActivities": [],
+        "subActivities": []
+      },
+      {
+        "keyName": "A18",
+        "label": "Heirachy",
+        "title": "",
+        "type": "hierarchy",
+        "value": [
+          {
+            "designation": "Organization CEO",
+            "employeeName": "John",
+            "location": "Slough",
+            "id": "1",
+            "color": null,
+            "partner": null,
+            "children": [
+              {
+                "designation": "Product Manager",
+                "employeeName": "Jane",
+                "location": "Hazlemere",
+                "id": "2",
+                "color": "#3070c5",
+                "partner": null,
+                "children": [
+                  {
+                    "designation": "Development Manager",
+                    "employeeName": "Stanley",
+                    "location": "Project 1",
+                    "id": "3",
+                    "color": "#912b7f",
+                    "partner": null,
+                    "children": [
+                      {
+                        "designation": "Developer 1",
+                        "employeeName": "Nick",
+                        "location": "Hazlemere",
+                        "id": "4",
+                        "color": null,
+                        "partner": null,
+                        "children": []
+                      },
+                      {
+                        "designation": "Developer 2",
+                        "employeeName": "Smith",
+                        "location": "Hazlemere",
+                        "id": "7",
+                        "color": "#d4112e",
+                        "partner": null,
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "designation": "Development Manager",
+                    "employeeName": "Roger",
+                    "location": "Project 2",
+                    "id": "8",
+                    "color": "#852791",
+                    "partner": null,
+                    "children": [
+                      {
+                        "designation": "Developer 3",
+                        "employeeName": "Dunford",
+                        "location": "High Wycombe",
+                        "id": "9",
+                        "color": "#1c7850",
+                        "partner": null,
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "designation": "HR",
+                "employeeName": "Jenny",
+                "location": "Slough",
+                "id": "5",
+                "color": null,
+                "partner": null,
+                "children": [
+                  {
+                    "designation": "Danny",
+                    "employeeName": "Accountant",
+                    "location": "Slough",
+                    "id": "6",
+                    "color": null,
+                    "partner": null,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "showChart": false,
+        "statusActivities": [
+          {
+            "status": "Approval Pending",
+            "color": "#c6102b",
+            "dateTime": "2026-12-19T10:51"
+          }
+        ],
+        "subActivities": []
+      },
+      {
+        "keyName": "A19",
+        "label": "",
+        "title": "",
+        "type": "multigantentry",
+        "value": {
+          "beginTime": "08:00",
+          "endTime": "17:00",
+          "entries": [
+            {
+              "day": "Mon",
+              "weekOfMonth": "every",
+              "start": "09:15",
+              "end": "12:15",
+              "value": "Every Monday Task"
+            },
+            {
+              "day": "Mon",
+              "weekOfMonth": "1",
+              "start": "08:00",
+              "end": "10:30",
+              "value": "Check Test Server1"
+            },
+            {
+              "day": "Wed",
+              "weekOfMonth": "3",
+              "start": "08:00",
+              "end": "10:30",
+              "value": "Check Test Server2"
+            }
+          ]
+        },
+        "showChart": false,
+        "statusActivities": [
+          {
+            "status": "Approval Pending",
+            "color": "#d11560",
+            "dateTime": "2026-12-19T10:50"
+          }
+        ],
+        "subActivities": []
+      },
+      {
+        "keyName": "A20",
+        "label": "",
+        "title": "",
+        "type": "multipleentry",
+        "value": [
+          {
+            "key": "Task1",
+            "value": "Check Every Week Gantt | 1200",
+            "rag": "red",
+            "dateTime": "2026-12-19T10:53"
+          },
+          {
+            "key": "Task2",
+            "value": "Check Week3 | 500",
+            "rag": "orange",
+            "dateTime": "2026-12-25T10:54"
+          }
+        ],
+        "showChart": false,
+        "statusActivities": [
+          {
+            "status": "Comfirm with Authority",
+            "color": "#bf4922",
+            "dateTime": "2026-12-19T10:54"
+          }
+        ],
+        "subActivities": []
+      },
+      {
+        "keyName": "A21",
+        "label": "Family",
+        "title": "",
+        "type": "hierarchy",
+        "value": [
+          {
+            "designation": "Mr",
+            "employeeName": "A",
+            "location": "London",
+            "id": "1",
+            "color": null,
+            "partner": {
+              "designation": "Mrs",
+              "employeeName": "B",
+              "location": "London",
+              "id": "2",
+              "color": null
+            },
+            "children": [
+              {
+                "designation": "Master",
+                "employeeName": "C",
+                "location": "London",
+                "id": "3",
+                "color": null,
+                "partner": null,
+                "children": []
+              },
+              {
+                "designation": "Miss",
+                "employeeName": "D",
+                "location": "London",
+                "id": "4",
+                "color": null,
+                "partner": null,
+                "children": []
+              }
+            ]
+          }
+        ],
+        "showChart": false,
+        "statusActivities": [],
+        "subActivities": []
+      },
+      {
+        "keyName": "Kanban1",
+        "label": "Kanban",
+        "title": "",
+        "type": "kanban",
+        "value": [
+          {
+            "title": "Kanban Board",
+            "tasks": [
+              {
+                "heading": "Task1",
+                "subheading": "Sub Task1",
+                "description": "testing 123",
+                "stage": "first",
+                "timeWarn": {
+                  "enabled": true,
+                  "warningDays": 1,
+                  "criticalDays": 2
+                },
+                "createdAt": "2026-12-21T15:13:06.619Z",
+                "updatedAt": "2026-12-21T16:25:38.943Z"
+              }
+            ]
+          }
+        ],
+        "showChart": false,
+        "statusActivities": [],
+        "subActivities": []
+      }
+    ],
+    "sortOrder": 0
+  }
+]
