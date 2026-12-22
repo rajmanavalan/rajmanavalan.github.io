@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Money Planning Dashboard</title>
+    <script defer="defer" src="https://cloud.umami.is/script.js" data-website-id="43be5c60-dd2b-4406-b72f-754da97702dd"></script>
+    <style>:root{--primary:#2563eb;--success:#16a34a;--danger:#dc2626;--warning:#d97706;--bg:#f3f4f6}*{box-sizing:border-box}body{margin:0;padding:20px;background:var(--bg);font-family:Segoe UI,Arial,sans-serif}h1,h2{color:#1f2937}.section{background:#fff;border-radius:15px;padding:20px;margin-bottom:20px;box-shadow:0 2px 8px rgba(0,0,0,.08)}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:15px}.card{background:#fff;border-radius:15px;padding:20px;box-shadow:0 4px 10px rgba(0,0,0,.08)}.card h3{margin-top:0;font-size:15px;color:#555}.value{font-size:26px;font-weight:700}.formula{margin-top:8px;font-size:12px;color:#64748b;line-height:1.5;word-break:break-word}input,select{width:100%;padding:10px;border:1px solid #ccc;border-radius:8px}button{border:none;border-radius:8px;padding:10px 15px;cursor:pointer}.primary{background:var(--primary);color:#fff}.success{background:var(--success);color:#fff}.danger{background:var(--danger);color:#fff}.flex{display:flex;gap:10px;flex-wrap:wrap}.flex>*{flex:1}.list{margin-top:15px}.chart-section{margin-top:25px}.chart-header{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:15px;flex-wrap:wrap}.chart-tabs{display:flex;gap:10px;flex-wrap:wrap}.tab-button{background:#e5e7eb;color:#1f2937;border:none;border-radius:999px;padding:9px 18px;font-weight:600;cursor:pointer;transition:all .2s ease}.tab-button.active{background:linear-gradient(135deg,var(--primary),#1d4ed8);color:#fff;box-shadow:0 8px 16px rgba(37,99,235,.22)}.chart-panel{display:none}.chart-panel.active{display:block}.chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;margin-top:15px}.chart-card{background:linear-gradient(135deg,#fff 0,#f8fafc 100%);border-radius:18px;padding:18px 18px 12px;box-shadow:0 8px 24px rgba(15,23,42,.08);border:1px solid rgba(148,163,184,.2)}.chart-card h3{margin:0 0 12px;font-size:17px;color:#1f2937}.chart-card canvas{width:100%!important;height:260px!important;display:block}.item{display:flex;justify-content:space-between;align-items:center;padding:10px;border-bottom:1px solid #eee;gap:12px}.item:last-child{border-bottom:none}.smallbtn{padding:5px 10px;margin-left:8px}@media(max-width:700px){.flex{flex-direction:column}}</style>
+</head>
+
+<body>
+
+    <h1>💷 UK and NRI Dashboard</h1>
+
+    <div class="section">
+
+        <h2>Configuration</h2>
+
+        <div class="grid">
+
+            <div>
+                <label>TDS %</label>
+                <input id="tdsPercent" type="number" value="20">
+            </div>
+
+            <div>
+                <label>India Capital Gain Tax %</label>
+                <input id="indiaTax" type="number" value="12.5">
+            </div>
+
+            <div>
+                <label>UK Capital Gain Tax %</label>
+                <input id="ukTax" type="number" value="24">
+            </div>
+
+            <div>
+                <label>INR Per GBP</label>
+                <input id="gbpRate" type="number" value="110">
+            </div>
+
+        </div>
+
+        <br>
+
+        <button class="primary" onclick="saveConfig()">
+            Save Configuration
+        </button>
+
+    </div>
+
+    <div class="section">
+
+        <h2>Income</h2>
+
+        <div class="flex">
+
+            <select id="incomeType">
+                <option>Land Sale</option>
+                <option>Salary</option>
+                <option>Interest</option>
+                <option>Savings</option>
+                <option>Other</option>
+            </select>
+
+            <div id="landSaleFields" class="flex" style="display:none;width:100%">
+                <select id="landPriceType">
+                    <option value="acre">Acre</option>
+                    <option value="sqft">Sqft</option>
+                </select>
+
+                <input id="landPriceValue" type="number" placeholder="Land price per unit ₹">
+
+                <input id="landUnitCount" type="number" placeholder="No of units">
+            </div>
+
+            <input id="incomeAmount" type="number" placeholder="Amount ₹">
+
+            <button class="success" onclick="addIncome()">
+                Add Income
+            </button>
+
+        </div>
+
+        <div id="incomeList" class="list"></div>
+
+    </div>
+
+    <div class="section">
+
+        <h2>Expenses</h2>
+
+        <div class="flex">
+
+            <input id="expenseDesc" placeholder="Expense Description">
+
+            <input id="expenseAmount" type="number" placeholder="Amount ₹">
+
+            <button class="danger" onclick="addExpense()">
+                Add Expense
+            </button>
+
+        </div>
+
+        <div id="expenseList" class="list"></div>
+
+    </div>
+
+    <h2>Summary Dashboard</h2>
+
+    <div class="grid">
+
+        <div class="card">
+            <h3 id="cardIncomeTitle">💰 Total Income</h3>
+            <div id="cardIncome" class="value">₹0</div>
+            <div id="cardIncomeMeta" style="margin-top:8px;font-size:12px;color:#4b5563">0 units</div>
+            <div id="cardIncomeFormula" class="formula"></div>
+        </div>
+
+        <div class="card">
+            <h3>🧾 TDS Deducted</h3>
+            <div id="cardTDS" class="value">₹0</div>
+            <div id="tdsFormula" class="formula">Sum of all income entries</div>
+        </div>
+
+        <div class="card">
+            <h3>💸 Total Expenses</h3>
+            <div id="cardExpense" class="value">₹0</div>
+            <div id="cardExpenseFormula" class="formula"></div>
+        </div>
+
+        <div class="card">
+            <h3>🧾 Taxable</h3>
+            <div id="cardTaxable" class="value">₹0</div>
+            <div id="cardTaxableFormula" class="formula"></div>
+        </div>
+
+
+
+        <div class="card">
+            <h3>🧾 Adjustment</h3>
+            <div id="cardAdjustment" class="value">₹0</div>
+            <div id="cardAdjustmentFormula" class="formula"></div>
+        </div>
+
+
+        <div class="card">
+            <h3>🇮🇳 India CGT</h3>
+            <div id="cardIndiaCGT" class="value">₹0</div>
+            <div id="cardIndiaCGTFormula" class="formula"></div>
+        </div>
+
+        <div class="card">
+            <h3>🧾 Final INR</h3>
+            <div id="cardAfterIndia" class="value">₹0</div>
+            <div id="cardAfterIndiaFormula" class="formula"></div>
+        </div>
+
+         <div class="card">
+            <h3>🇬🇧 UK Before CGT</h3>
+            <div id="cardUKBeforeCGT" class="value">£0</div>
+            <div id="cardUKBeforeCGTFormula" class="formula"></div>
+        </div>
+
+
+        <div class="card">
+            <h3>🇬🇧 UK CGT</h3>
+            <div id="cardUkCGT" class="value">£0</div>
+            <div id="cardUkCGTFormula" class="formula"></div>
+        </div>
+
+        <div class="card">
+            <h3>💷 Final GBP</h3>
+            <div id="cardFinalGBP" class="value">£0</div>
+            <div id="cardFinalGBPFormula" class="formula"></div>
+        </div>
+
+    </div>
+
+    <div class="section chart-section">
+        <div class="chart-header">
+            <h2>Modern Comparison Charts</h2>
+            <div class="chart-tabs">
+                <button class="tab-button active" data-currency="inr">INR</button>
+                <button class="tab-button" data-currency="gbp">GBP</button>
+            </div>
+        </div>
+
+        <div id="inrChartPanel" class="chart-panel active">
+            <div class="chart-grid">
+                <div class="chart-card">
+                    <h3>INR Summary Flow</h3>
+                    <canvas id="inrSummaryChart"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>INR Tax Breakdown</h3>
+                    <canvas id="inrTaxChart"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>INR Income vs Expense</h3>
+                    <canvas id="inrMixChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div id="gbpChartPanel" class="chart-panel">
+            <div class="chart-grid">
+                <div class="chart-card">
+                    <h3>GBP Conversion Overview</h3>
+                    <canvas id="gbpSummaryChart"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>GBP Tax Impact</h3>
+                    <canvas id="gbpTaxChart"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>GBP Value Mix</h3>
+                    <canvas id="gbpMixChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="chart.js"></script>
+    <script>let db;const req=indexedDB.open("MoneyPlannerDB",1);function formatINR(e){return"₹"+Number(e).toLocaleString("en-IN",{maximumFractionDigits:0})}function formatGBP(e){return"£"+Number(e).toLocaleString("en-GB",{maximumFractionDigits:2})}function saveConfig(){let e=db.transaction(["config"],"readwrite");e.objectStore("config").put({id:1,tdsPercent:Number(document.getElementById("tdsPercent").value||0),indiaTax:Number(document.getElementById("indiaTax").value||0),ukTax:Number(document.getElementById("ukTax").value||0),gbpRate:Number(document.getElementById("gbpRate").value||110)}),e.oncomplete=renderAll}function loadConfig(){db.transaction(["config"],"readonly").objectStore("config").get(1).onsuccess=function(e){const t=e.target.result;t&&(tdsPercent.value=t.tdsPercent,indiaTax.value=t.indiaTax,ukTax.value=t.ukTax,gbpRate.value=t.gbpRate)}}function getLandSaleAmount(){return Number(document.getElementById("landPriceValue").value||0)*Number(document.getElementById("landUnitCount").value||0)}function updateLandSaleFields(){const e="Land Sale"===document.getElementById("incomeType").value,t=document.getElementById("landSaleFields"),n=document.getElementById("incomeAmount");if(t.style.display=e?"flex":"none",n.placeholder=e?"Auto-calculated amount":"Amount ₹",e){const e=getLandSaleAmount();e&&(n.value=e)}else n.value=""}function addIncome(){const e=document.getElementById("incomeType").value,t=document.getElementById("incomeAmount");let n=Number(t.value);if("Land Sale"===e){if(n=getLandSaleAmount(),!n)return;t.value=n}else if(!n)return;let a=db.transaction(["income"],"readwrite");a.objectStore("income").add({type:e,amount:n,unitType:"Land Sale"===e?document.getElementById("landPriceType").value:"",unitCount:"Land Sale"===e?Number(document.getElementById("landUnitCount").value||0):0,pricePerUnit:"Land Sale"===e?Number(document.getElementById("landPriceValue").value||0):0}),a.oncomplete=function(){t.value="",renderAll()}}function addExpense(){const e=document.getElementById("expenseDesc").value,t=Number(document.getElementById("expenseAmount").value);if(!e||!t)return;let n=db.transaction(["expense"],"readwrite");n.objectStore("expense").add({description:e,amount:t}),n.oncomplete=function(){expenseDesc.value="",expenseAmount.value="",renderAll()}}function deleteIncome(e){let t=db.transaction(["income"],"readwrite");t.objectStore("income").delete(e),t.oncomplete=renderAll}function deleteExpense(e){let t=db.transaction(["expense"],"readwrite");t.objectStore("expense").delete(e),t.oncomplete=renderAll}req.onupgradeneeded=function(e){db=e.target.result,db.objectStoreNames.contains("config")||db.createObjectStore("config",{keyPath:"id"}),db.objectStoreNames.contains("income")||db.createObjectStore("income",{keyPath:"id",autoIncrement:!0}),db.objectStoreNames.contains("expense")||db.createObjectStore("expense",{keyPath:"id",autoIncrement:!0})},req.onsuccess=function(e){db=e.target.result,loadConfig(),renderAll()};let inrCharts=[],gbpCharts=[];function destroyCharts(e){e.forEach(e=>{e&&e.destroy()}),e.length=0}function renderCharts(e,t,n,a,o,r){if(!window.Chart)return;destroyCharts(inrCharts),destroyCharts(gbpCharts);const i=document.getElementById("inrSummaryChart"),d=document.getElementById("inrTaxChart"),l=document.getElementById("inrMixChart"),c=document.getElementById("gbpSummaryChart"),s=document.getElementById("gbpTaxChart"),m=document.getElementById("gbpMixChart");i&&d&&l&&c&&s&&m&&(inrCharts.push(new Chart(i,{type:"line",data:{labels:["Income","Expense","TDS","India CGT","Net INR","Final INR"],datasets:[{label:"INR",data:e,borderColor:"#2563eb",backgroundColor:"rgba(37, 99, 235, 0.15)",fill:!0,borderWidth:3,pointRadius:4,pointBackgroundColor:"#2563eb",pointHoverRadius:6,tension:.38}]},options:{responsive:!0,maintainAspectRatio:!1,plugins:{legend:{display:!1}},scales:{y:{beginAtZero:!1,ticks:{callback:e=>"₹"+Number(e).toLocaleString("en-IN")}}}}})),inrCharts.push(new Chart(d,{type:"bar",data:{labels:["TDS","India CGT","Adjustment"],datasets:[{label:"INR Tax",data:n,backgroundColor:["#60a5fa","#f59e0b","#34d399"],borderRadius:10}]},options:{responsive:!0,maintainAspectRatio:!1,plugins:{legend:{display:!1}},scales:{y:{beginAtZero:!1,ticks:{callback:e=>"₹"+Number(e).toLocaleString("en-IN")}}}}})),inrCharts.push(new Chart(l,{type:"doughnut",data:{labels:["Income","Expenses","Net"],datasets:[{data:[Math.max(o,0),Math.max(r,0),Math.max(o-r,0)],backgroundColor:["#2563eb","#f87171","#34d399"],borderWidth:2}]},options:{responsive:!0,maintainAspectRatio:!1,plugins:{legend:{position:"bottom"}}}})),gbpCharts.push(new Chart(c,{type:"line",data:{labels:["GBP Value","UK CGT","Net GBP"],datasets:[{label:"GBP",data:t,borderColor:"#16a34a",backgroundColor:"rgba(22, 163, 74, 0.12)",fill:!0,borderWidth:3,pointRadius:4,pointBackgroundColor:"#16a34a",tension:.38}]},options:{responsive:!0,maintainAspectRatio:!1,plugins:{legend:{display:!1}},scales:{y:{beginAtZero:!1,ticks:{callback:e=>"£"+Number(e).toLocaleString("en-GB",{maximumFractionDigits:2})}}}}})),gbpCharts.push(new Chart(s,{type:"bar",data:{labels:["GBP Value","UK CGT","Final GBP"],datasets:[{label:"GBP Tax",data:a,backgroundColor:["#4ade80","#fbbf24","#60a5fa"],borderRadius:10}]},options:{responsive:!0,maintainAspectRatio:!1,plugins:{legend:{display:!1}},scales:{y:{beginAtZero:!1,ticks:{callback:e=>"£"+Number(e).toLocaleString("en-GB",{maximumFractionDigits:2})}}}}})),gbpCharts.push(new Chart(m,{type:"doughnut",data:{labels:["Gross GBP","UK CGT","Net GBP"],datasets:[{data:[Math.max(t[0]||0,0),Math.max(t[1]||0,0),Math.max(t[2]||0,0)],backgroundColor:["#22c55e","#f59e0b","#3b82f6"],borderWidth:2}]},options:{responsive:!0,maintainAspectRatio:!1,plugins:{legend:{position:"bottom"}}}})))}function renderAll(){Promise.all([new Promise(e=>{db.transaction(["income"],"readonly").objectStore("income").getAll().onsuccess=t=>e(t.target.result)}),new Promise(e=>{db.transaction(["expense"],"readonly").objectStore("expense").getAll().onsuccess=t=>e(t.target.result)}),new Promise(e=>{db.transaction(["config"],"readonly").objectStore("config").get(1).onsuccess=t=>e(t.target.result||{})})]).then(([e,t,n])=>{let a=0,o=0,r="",i="",d=0,l=0,c=0,s="Acre";e.forEach(e=>{if(a+=e.amount,"Land Sale"===e.type){const t=Number(e.pricePerUnit||0),n=Number(e.unitCount||0);d+=Number(e.amount||0),l+=n,t>0&&(c=t),e.unitType&&(s="sqft"===e.unitType.toLowerCase()?"Sqft":"Acre")}r+=`\n                                <div class="item">\n                                    <span>${e.type}</span>\n                                    <span>\n                                        ${formatINR(e.amount)}\n                                        <button class="smallbtn danger"\n                                        onclick="deleteIncome(${e.id})">\n                                        X\n                                        </button>\n                                    </span>\n                                </div>\n                            `}),t.forEach(e=>{o+=e.amount,i+=`\n                        <div class="item">\n                            <span>${e.description}</span>\n                            <span>\n                                ${formatINR(e.amount)}\n                                <button class="smallbtn danger"\n                                onclick="deleteExpense(${e.id})">\n                                X\n                                </button>\n                            </span>\n                        </div>\n                    `}),incomeList.innerHTML=r,expenseList.innerHTML=i;const m=Number(n.tdsPercent||0),u=Number(n.indiaTax||0),b=Number(n.ukTax||0),p=Number(n.gbpRate||110),g=Math.max(0,a-o),f=a*m/100,I=g*u/100,x=f-I,y=a-f+x-o,T=y,N=y/p,h=Math.max(0,N)*b/100;d>0?(cardIncomeTitle.innerText="🏷️ Land Sale",cardIncome.innerText=formatINR(d),cardIncomeMeta.innerText=`${l} ${s} • ${formatINR(c)}/unit`,cardIncomeFormula.innerText=`Total Land Sale = ${formatINR(d)}`):(cardIncomeTitle.innerText="💰 Total Income",cardIncome.innerText=formatINR(a),cardIncomeMeta.innerText=`${e.length} income entries`,cardIncomeFormula.innerText=`Total Income = ${formatINR(a)}`),cardExpense.innerText=formatINR(o),cardExpenseFormula.innerText=`Total Expenses = ${formatINR(o)}`,cardTaxable.innerText=formatINR(g),cardTaxableFormula.innerText=`max(0, ${formatINR(a)} − ${formatINR(o)}) = ${formatINR(g)}`,cardTDS.innerText=formatINR(f),tdsFormula.innerText=`${formatINR(a)} × ${m}% = ${formatINR(f)}`,cardIndiaCGT.innerText=formatINR(I),cardIndiaCGTFormula.innerText=`${formatINR(g)} × ${u}% = ${formatINR(I)}`,cardAdjustment.innerText=x>=0?"Refund "+formatINR(x):"Pay "+formatINR(Math.abs(x)),cardAdjustmentFormula.innerText=`${formatINR(f)} − ${formatINR(I)} = ${x>=0?"Refund "+formatINR(x):"Pay "+formatINR(Math.abs(x))}`,cardAfterIndia.innerText=formatINR(y),cardAfterIndiaFormula.innerText=`${formatINR(a)} − ${formatINR(f)} + (${x<0?"− ":""}${formatINR(Math.abs(x))}) − ${formatINR(o)} = ${formatINR(y)}`,cardUkCGT.innerText=formatGBP(h),cardUkCGTFormula.innerText=`${formatGBP(Math.max(0,N))} × ${b}% = ${formatGBP(h)}`,cardUKBeforeCGT.innerText=formatGBP(N),cardUKBeforeCGTFormula.innerText=`${formatINR(y)} ÷ ${p} = ${formatGBP(N)}`;const C=N-h;cardFinalGBP.innerText=formatGBP(C),cardFinalGBPFormula.innerText=`${formatGBP(N)} − ${formatGBP(h)} = ${formatGBP(C)}`,renderCharts([a,o,f,I,y,T],[N,h,C],[f,I,Math.abs(x)],[N,h,C],a,o)})}document.getElementById("incomeType").addEventListener("change",updateLandSaleFields),document.getElementById("landPriceType").addEventListener("input",updateLandSaleFields),document.getElementById("landPriceValue").addEventListener("input",updateLandSaleFields),document.getElementById("landUnitCount").addEventListener("input",updateLandSaleFields),updateLandSaleFields(),document.addEventListener("click",function(e){const t=e.target.closest(".tab-button");if(!t)return;const n=t.dataset.currency;document.querySelectorAll(".tab-button").forEach(e=>{e.classList.toggle("active",e===t)}),document.getElementById("inrChartPanel").classList.toggle("active","inr"===n),document.getElementById("gbpChartPanel").classList.toggle("active","gbp"===n)})</script>
+    <footer style="text-align:center;padding:10px 0;font-size:14px;color:#555">
+        &copy; 2025 Rajesh Manavalan. All rights reserved.
+    </footer>
+</body>
+
+</html>

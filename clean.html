@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cleaning Activity Tracker</title>
+
+<style>:root{--success:#22c55e;--warning:#f59e0b;--danger:#ef4444;--primary:#2563eb;--purple:#8b5cf6}*{box-sizing:border-box}body{margin:0;padding:20px;font-family:Segoe UI,Arial,sans-serif;background:#f3f4f6}h1{margin-top:0;color:#1f2937}.topnav{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px}.topnav a{display:inline-block;text-decoration:none;background:#fff;color:#1f2937;padding:10px 14px;border-radius:10px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.08)}.topnav a.active{background:var(--primary);color:#fff}.header{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}input{padding:10px;border:1px solid #d1d5db;border-radius:8px;min-width:220px}button{border:none;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:600}.btn-primary{background:var(--primary);color:#fff}.stats{display:flex;gap:15px;flex-wrap:wrap;margin-bottom:20px}.stat{background:#fff;padding:15px;border-radius:12px;min-width:180px;box-shadow:0 2px 8px rgba(0,0,0,.08)}.stat h3{margin:0 0 8px 0;font-size:15px}.stat div{font-size:26px;font-weight:700}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px}.card{background:#fff;border-radius:16px;padding:18px;box-shadow:0 4px 12px rgba(0,0,0,.08)}.card h3{margin-top:0}.status{display:inline-block;padding:8px 14px;border-radius:20px;color:#fff;font-weight:700;margin-top:12px}.green{background:var(--success)}.amber{background:var(--warning)}.red{background:var(--danger)}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}.cleanBtn{background:var(--success);color:#fff}.dateBtn{background:var(--primary);color:#fff}.renameBtn{background:var(--purple);color:#fff}.deleteBtn{background:var(--danger);color:#fff}.info{margin-top:8px;color:#4b5563}.switchRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid #e5e7eb}.toggleLabel{font-size:13px;font-weight:700;color:#374151}.switch{position:relative;display:inline-block;width:52px;height:30px}.switch input{opacity:0;width:0;height:0}.slider{position:absolute;cursor:pointer;inset:0;background:#d1d5db;border-radius:999px;transition:all .2s ease}.slider:before{content:"";position:absolute;height:22px;width:22px;left:4px;top:4px;border-radius:50%;background:#fff;transition:all .2s ease;box-shadow:0 2px 5px rgba(0,0,0,.2)}.switch input:checked+.slider{background:var(--primary)}.switch input:checked+.slider:before{transform:translateX(22px)}.overdue{color:var(--danger);font-weight:700}@media(max-width:600px){.header{flex-direction:column}input{width:100%}}</style>
+</head>
+<body>
+
+<nav class="topnav">
+    <a href="device.html">Device Tracker</a>
+    <a href="clean.html" class="active">Cleaning Tracker</a>
+</nav>
+
+<h1>🧹 Cleaning Activity Tracker</h1>
+
+<div class="stats">
+
+    <div class="stat">
+        <h3>Total Areas</h3>
+        <div id="totalAreas">0</div>
+    </div>
+
+    <div class="stat">
+        <h3>Cleaning Due</h3>
+        <div id="dueCount">0</div>
+    </div>
+
+</div>
+
+<div class="header">
+
+    <input type="text" id="areaName" placeholder="Area / Equipment Name">
+
+    <button class="btn-primary" onclick="addArea()">
+        Add Cleaning Item
+    </button>
+
+    <input type="text" id="searchBox" placeholder="Search..." onkeyup="loadAreas()">
+
+</div>
+
+<div id="cards" class="cards"></div>
+
+<script>let db;const request=indexedDB.open("CleaningTrackerDB",1);function addArea(){const e=document.getElementById("areaName").value.trim();if(!e)return void alert("Please enter an area name.");let n=db.transaction(["areas"],"readwrite");n.objectStore("areas").add({name:e,lastCleaned:(new Date).toISOString()}),n.oncomplete=function(){document.getElementById("areaName").value="",loadAreas()}}function getStatus(e,n={}){const t=!!n.useCustomDays,a=Number(n.overrideDays)||7,s=t?a:7,o=Math.max(0,s-2);return e>=s?{cls:"red",text:t?"Due":"Cleaning Due",buttonText:t?"Actioned Today":"Cleaned Today"}:e>=o?{cls:"amber",text:t?"Due Soon":"Cleaning Due Soon",buttonText:t?"Actioned Today":"Cleaned Today"}:{cls:"green",text:t?"Recently Done":"Recently Cleaned",buttonText:t?"Actioned Today":"Cleaned Today"}}function toggleCustomMode(e,n){let t=db.transaction(["areas"],"readwrite").objectStore("areas"),a=t.get(e);a.onsuccess=function(){let e=a.result;if(n){const n=Number(e.overrideDays)||7;let t=prompt("How many days should override the cleaning cycle?",n);if(null===t)return;if(t=Number(t),!Number.isInteger(t)||t<1)return void alert("Please enter a valid whole number of days greater than 0.");e.useCustomDays=!0,e.overrideDays=t}else e.useCustomDays=!1;t.put(e),loadAreas()}}function markCleaned(e){let n=db.transaction(["areas"],"readwrite").objectStore("areas"),t=n.get(e);t.onsuccess=function(){let e=t.result;e.lastCleaned=(new Date).toISOString(),n.put(e),loadAreas()}}function editDate(e){let n=db.transaction(["areas"],"readwrite").objectStore("areas"),t=n.get(e);t.onsuccess=function(){let e=t.result,a=e.lastCleaned.substring(0,10),s=prompt("Enter cleaning date (YYYY-MM-DD)",a);if(!s)return;let o=new Date(s);isNaN(o)?alert("Invalid date"):(e.lastCleaned=o.toISOString(),n.put(e),loadAreas())}}function renameArea(e){let n=db.transaction(["areas"],"readwrite").objectStore("areas"),t=n.get(e);t.onsuccess=function(){let e=t.result,a=prompt("Enter new name",e.name);a&&(a=a.trim(),0!==a.length?(e.name=a,n.put(e),loadAreas()):alert("Name cannot be empty."))}}function deleteArea(e){if(!confirm("Delete this cleaning item?"))return;let n=db.transaction(["areas"],"readwrite");n.objectStore("areas").delete(e),n.oncomplete=function(){loadAreas()}}function loadAreas(){let e=db.transaction(["areas"],"readonly").objectStore("areas").getAll();e.onsuccess=function(){let n=e.result,t=document.getElementById("searchBox").value.toLowerCase();t&&(n=n.filter(e=>e.name.toLowerCase().includes(t))),render(n)}}function render(e){let n="",t=0;e.sort((e,n)=>{let t=Math.floor((new Date-new Date(e.lastCleaned))/864e5);return Math.floor((new Date-new Date(n.lastCleaned))/864e5)-t}),e.forEach(e=>{const a=Math.floor((new Date-new Date(e.lastCleaned))/864e5),s=getStatus(a,e);"red"===s.cls&&t++;const o=e.useCustomDays&&Number(e.overrideDays)||7,r=a>=o?`(Overdue by ${Math.max(a-o,0)} day(s))`:"";n+=`\n        <div class="card">\n\n            <h3 >${e.name}&nbsp;<span style="cursor:pointer;" onclick="renameArea(${e.id})">✏️</span></h3> \n\n            <div class="info">\n                Last Cleaned:\n                <strong>\n                ${new Date(e.lastCleaned).toLocaleDateString()}\n                </strong>\n            </div>\n\n            <div class="info">\n                Days Since Cleaning:\n                <strong>${a}</strong>\n            </div>\n\n            <div class="info">\n                Assigned Days:\n                <strong>${e.useCustomDays?`${e.overrideDays}d`:"7d"}</strong>\n            </div>\n\n            <div class="info overdue">\n                ${r}\n            </div>\n\n            <div class="status ${s.cls}">\n                ${s.text}\n            </div>\n\n            <div class="switchRow">\n                <span class="toggleLabel">Custom days</span>\n                <label class="switch">\n                    <input\n                        type="checkbox"\n                        ${e.useCustomDays?"checked":""}\n                        onchange="toggleCustomMode(${e.id}, this.checked)">\n                    <span class="slider"></span>\n                </label>\n            </div>\n\n            <div class="actions">\n\n                <button\n                    class="cleanBtn"\n                    onclick="markCleaned(${e.id})">\n                    ✓ ${s.buttonText}\n                </button>\n\n                <button\n                    class="dateBtn"\n                    onclick="editDate(${e.id})">\n                    📅 Change Date\n                </button>\n\n                <button\n                    class="deleteBtn"\n                    onclick="deleteArea(${e.id})">\n                    🗑 Delete\n                </button>\n\n            </div>\n\n        </div>`}),document.getElementById("cards").innerHTML=n,document.getElementById("totalAreas").innerText=e.length,document.getElementById("dueCount").innerText=t}request.onupgradeneeded=function(e){if(db=e.target.result,!db.objectStoreNames.contains("areas")){db.createObjectStore("areas",{keyPath:"id",autoIncrement:!0}).createIndex("name","name",{unique:!1})}},request.onsuccess=function(e){db=e.target.result,loadAreas()}</script>
+
+</body>
+</html>
