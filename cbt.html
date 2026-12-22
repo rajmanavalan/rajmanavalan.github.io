@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CBT Thought Journal</title>
+
+<style>:root{--success:#22c55e;--warning:#f59e0b;--danger:#ef4444;--primary:#2563eb;--purple:#8b5cf6;--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb}*{box-sizing:border-box}body{margin:0;padding:24px;font-family:Segoe UI,Arial,sans-serif;background:#f3f4f6;color:var(--ink)}main{max-width:1100px;margin:0 auto}h1{margin:0 0 8px;color:var(--ink)}h2{margin:0 0 14px;font-size:20px}p{line-height:1.55}.intro{margin:0 0 20px;color:#4b5563;max-width:800px}.actions,.customForm,.dateBar,.formGrid,.layout,.rangeRow,.stats{display:flex;gap:12px;flex-wrap:wrap}.stats{margin-bottom:18px}.card,.stat{background:#fff;border-radius:14px;box-shadow:0 3px 12px rgba(0,0,0,.07)}.stat{padding:14px 18px;min-width:170px}.stat h2{font-size:14px;color:var(--muted);margin:0 0 6px}.stat strong{font-size:24px}.dateBar{align-items:center;padding:14px;background:#fff;border-radius:12px;margin-bottom:18px}.dateBar label{font-weight:600}button,input,textarea{font:inherit}input[type=date],input[type=text],textarea{padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;background:#fff;color:var(--ink)}input[type=date]{min-width:170px}input[type=text]{min-width:0;width:100%}textarea{width:100%;min-height:92px;resize:vertical}button{border:0;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:600}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}.btn-primary{background:var(--primary);color:#fff}.btn-light{background:#e5e7eb;color:#374151}.btn-purple{background:var(--purple);color:#fff}.btn-danger{background:#fee2e2;color:#991b1b}.btn-small{padding:6px 9px;font-size:13px}.layout{align-items:flex-start}.journal{flex:1 1 620px;min-width:0}.sidebar{flex:1 1 280px;min-width:260px}.card{padding:20px;margin-bottom:18px}.section-title{margin:0 0 5px}.section-help{color:var(--muted);font-size:14px;margin:0 0 14px}.formGrid{gap:14px}.field{flex:1 1 240px;min-width:0;margin-bottom:14px}.field.full{flex-basis:100%}.field label,.field-label{display:block;font-weight:600;margin:0 0 7px}.rangeRow{align-items:center}.rangeRow input{flex:1;min-width:120px;accent-color:var(--primary)}.rangeValue{min-width:32px;text-align:right;font-weight:700}.distortionList{display:grid;gap:10px}.distortion{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;gap:10px;align-items:flex-start}.distortion input{margin-top:4px;accent-color:var(--purple)}.distortion-copy{flex:1}.distortion-copy strong{display:block;margin-bottom:3px}.distortion-copy span{display:block;color:var(--muted);font-size:13px;line-height:1.4}.distortion-actions{display:flex;gap:5px}.actions{margin-top:6px}.saveBtn{background:var(--success);color:#fff}.message{min-height:22px;margin:12px 0 0;font-weight:600;color:#166534}.message.error{color:#b91c1c}.privacy{font-size:13px;color:var(--muted);margin:12px 0 0}.historyList{display:grid;gap:8px}.history-item{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:9px;padding:9px 10px}.history-item span{font-size:14px}.empty{color:var(--muted);font-size:14px}.customForm{margin-top:14px}.customForm input{flex:1 1 140px}.customForm button{flex:0 0 auto}.saved-badge{display:inline-block;border-radius:20px;background:#dcfce7;color:#166534;padding:5px 10px;font-size:13px;font-weight:700}@media(max-width:650px){body{padding:16px}.dateBar{align-items:stretch}.dateBar input{width:100%}.dateBar button{flex:1}.card{padding:16px}}</style>
+</head>
+<body>
+<main>
+    <h1>🧠 CBT Thought Journal</h1>
+    <p class="intro">
+        Distortions: <strong>The Puppeteers of Automatic Thoughts</strong>.
+        Cognitive distortions can pull the strings behind automatic thoughts.
+        Use this journal to notice them, examine the evidence, and find a more balanced perspective.
+    </p>
+
+    <section class="stats" aria-label="Journal summary">
+        <div class="stat">
+            <h2>Days recorded</h2>
+            <strong id="entryCount">0</strong>
+        </div>
+        <div class="stat">
+            <h2>Selected day</h2>
+            <span id="selectedStatus" class="saved-badge">New entry</span>
+        </div>
+    </section>
+
+    <nav class="dateBar" aria-label="Choose journal date">
+        <button class="btn-light" type="button" onclick="moveDate(-1)" aria-label="Previous day">← Previous</button>
+        <label for="entryDate">Journal date</label>
+        <input id="entryDate" type="date" onchange="changeDate()">
+        <button class="btn-light" type="button" onclick="moveDate(1)" aria-label="Next day">Next →</button>
+        <button class="btn-purple" type="button" onclick="goToToday()">Today</button>
+    </nav>
+
+    <div class="layout">
+        <section class="journal">
+            <form id="journalForm" class="card" onsubmit="saveEntry(event)">
+                <h2 class="section-title">Thought record</h2>
+                <p class="section-help">Take a moment with the selected day. You can return to any date and revise its entry.</p>
+
+                <div class="field full">
+                    <label for="situation">Situation — what happened?</label>
+                    <textarea id="situation" placeholder="Describe the situation as factually as you can."></textarea>
+                </div>
+
+                <div class="field full">
+                    <label for="automaticThought">Automatic thought — what went through your mind?</label>
+                    <textarea id="automaticThought" placeholder="Write the thought that showed up, even if it feels uncomfortable."></textarea>
+                </div>
+
+                <div class="formGrid">
+                    <div class="field">
+                        <label for="emotions">Emotions</label>
+                        <input id="emotions" type="text" placeholder="e.g. anxious, disappointed">
+                    </div>
+                    <div class="field">
+                        <label for="intensity">Emotion intensity (0–100)</label>
+                        <div class="rangeRow">
+                            <input id="intensity" type="range" min="0" max="100" value="50" oninput='updateRange("intensity","intensityValue")'>
+                            <output id="intensityValue" class="rangeValue" for="intensity">50</output>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="field full">
+                    <span class="field-label">Which thinking patterns might be present?</span>
+                    <p class="section-help">Select any that fit. These are clues, not labels or diagnoses.</p>
+                    <div id="entryDistortions" class="distortionList"></div>
+                </div>
+
+                <div class="field full">
+                    <label for="evidenceFor">Evidence supporting the thought</label>
+                    <textarea id="evidenceFor" placeholder="What facts seem to support it?"></textarea>
+                </div>
+                <div class="field full">
+                    <label for="evidenceAgainst">Evidence that doesn't support it / another explanation</label>
+                    <textarea id="evidenceAgainst" placeholder="What facts have you left out? What might a trusted friend say?"></textarea>
+                </div>
+                <div class="field full">
+                    <label for="balancedThought">A more balanced thought</label>
+                    <textarea id="balancedThought" placeholder="Try a fair, compassionate perspective that includes the whole picture."></textarea>
+                </div>
+
+                <div class="formGrid">
+                    <div class="field">
+                        <label for="outcome">What might I do next?</label>
+                        <textarea id="outcome" placeholder="One small, helpful next step"></textarea>
+                    </div>
+                    <div class="field">
+                        <label for="helpfulness">How believable or helpful does the balanced thought feel? (0–100)</label>
+                        <div class="rangeRow">
+                            <input id="helpfulness" type="range" min="0" max="100" value="50" oninput='updateRange("helpfulness","helpfulnessValue")'>
+                            <output id="helpfulnessValue" class="rangeValue" for="helpfulness">50</output>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <button class="saveBtn" type="submit">💾 Save this day</button>
+                    <button class="btn-light" type="button" onclick="clearCurrentEntry()">Clear form</button>
+                </div>
+                <p id="saveMessage" class="message" role="status" aria-live="polite"></p>
+                <p class="privacy">Your journal is stored in this browser on this device. It is not synced or backed up online.</p>
+            </form>
+
+            <section class="card">
+                <h2>Recent days</h2>
+                <p class="section-help">Choose a saved date to review or edit that day's entry.</p>
+                <div id="historyList" class="historyList"></div>
+            </section>
+        </section>
+
+        <aside class="sidebar">
+            <section class="card">
+                <h2>Distortions library</h2>
+                <p class="section-help">Manage the thinking patterns available in your daily thought record.</p>
+                <div id="distortionLibrary" class="distortionList"></div>
+                <form id="customDistortionForm" class="customForm" onsubmit="addDistortion(event)">
+                    <input id="newDistortionName" type="text" maxlength="80" placeholder="New distortion" aria-label="New distortion name" required>
+                    <input id="newDistortionDescription" type="text" maxlength="240" placeholder="Short description" aria-label="New distortion description" required>
+                    <button class="btn-purple" type="submit">Add</button>
+                </form>
+            </section>
+        </aside>
+    </div>
+</main>
+
+<script>const defaultDistortions=[{id:"catastrophizing",name:"Catastrophizing",description:"Imagining and expecting the worst possible outcome in a situation."},{id:"magnification-negative",name:"Magnification of the Negative",description:"Focusing excessively on the negative aspects of a situation and exaggerating their importance."},{id:"all-or-nothing",name:"All-or-Nothing Thinking",description:"Seeing things in black and white, with no middle ground."},{id:"mind-reading",name:"Mind Reading",description:"Assuming you know what other people are thinking without enough evidence."},{id:"overgeneralization",name:"Overgeneralization",description:"Drawing a broad conclusion from one event or a limited number of experiences."},{id:"personalization",name:"Personalization",description:"Taking excessive responsibility or blame for events outside your control."},{id:"should-statements",name:"Should Statements",description:"Using rigid rules about what you or other people should or must do."}],databaseRequest=indexedDB.open("CBTThoughtJournalDB",1);let db,savedSnapshot="",loadingEntry=!1,loadedDate="",distortionsRendered=!1,selectedDistortionsForLoad=[];function localDateString(e){return`${e.getFullYear()}-${String(e.getMonth()+1).padStart(2,"0")}-${String(e.getDate()).padStart(2,"0")}`}function escapeHtml(e){return String(e??"").replace(/[&<>"']/g,e=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[e]))}function showMessage(e,t=!1){const n=document.getElementById("saveMessage");n.textContent=e,n.classList.toggle("error",t)}function updateRange(e,t){document.getElementById(t).value=document.getElementById(e).value}function getFormData(){return{situation:document.getElementById("situation").value,automaticThought:document.getElementById("automaticThought").value,emotions:document.getElementById("emotions").value,intensity:Number(document.getElementById("intensity").value),distortions:[...document.querySelectorAll("#entryDistortions input:checked")].map(e=>e.value),evidenceFor:document.getElementById("evidenceFor").value,evidenceAgainst:document.getElementById("evidenceAgainst").value,balancedThought:document.getElementById("balancedThought").value,outcome:document.getElementById("outcome").value,helpfulness:Number(document.getElementById("helpfulness").value)}}function currentFormSnapshot(){return JSON.stringify(getFormData())}function hasUnsavedChanges(){return!loadingEntry&&""!==savedSnapshot&&currentFormSnapshot()!==savedSnapshot}function confirmLeaveEntry(){return!hasUnsavedChanges()||confirm("You have unsaved changes. Leave this entry without saving?")}function changeDate(){confirmLeaveEntry()?loadEntry():document.getElementById("entryDate").value=loadedDate}function moveDate(e){if(!confirmLeaveEntry())return;const t=document.getElementById("entryDate"),n=new Date(`${t.value}T12:00:00`);n.setDate(n.getDate()+e),t.value=localDateString(n),loadEntry()}function goToToday(){confirmLeaveEntry()&&(document.getElementById("entryDate").value=localDateString(new Date),loadEntry())}function loadEntry(){if(!db)return;const e=document.getElementById("entryDate").value;if(!e)return;loadingEntry=!0,showMessage("");const t=db.transaction(["entries"],"readonly").objectStore("entries").get(e);t.onsuccess=()=>{const n=t.result,o=n||{};selectedDistortionsForLoad=o.distortions||[],document.getElementById("situation").value=o.situation||"",document.getElementById("automaticThought").value=o.automaticThought||"",document.getElementById("emotions").value=o.emotions||"",document.getElementById("intensity").value=o.intensity??50,document.getElementById("intensityValue").value=o.intensity??50,document.getElementById("evidenceFor").value=o.evidenceFor||"",document.getElementById("evidenceAgainst").value=o.evidenceAgainst||"",document.getElementById("balancedThought").value=o.balancedThought||"",document.getElementById("outcome").value=o.outcome||"",document.getElementById("helpfulness").value=o.helpfulness??50,document.getElementById("helpfulnessValue").value=o.helpfulness??50;const s=new Set(o.distortions||[]);document.querySelectorAll("#entryDistortions input").forEach(e=>{e.checked=s.has(e.value)}),document.getElementById("selectedStatus").textContent=n?"Saved entry":"New entry",document.getElementById("selectedStatus").classList.toggle("saved-badge",Boolean(n)),loadedDate=e,savedSnapshot=currentFormSnapshot(),loadingEntry=!1,n&&showMessage("Entry loaded. Make changes and save to update this date.")},t.onerror=()=>{loadingEntry=!1,showMessage("Could not load this day's entry.",!0)}}function saveEntry(e){if(e.preventDefault(),!db)return showMessage("The journal is not ready yet. Please try again.",!0);const t=document.getElementById("entryDate").value;if(!t)return showMessage("Choose a date before saving.",!0);const n=db.transaction(["entries"],"readwrite"),o=n.objectStore("entries"),s=o.get(t);s.onsuccess=()=>{!s.result||confirm(`An entry for ${t} already exists. Replace it with these changes?`)?o.put({date:t,...getFormData(),updatedAt:(new Date).toISOString()}):n.abort()},n.oncomplete=()=>{savedSnapshot=currentFormSnapshot(),document.getElementById("selectedStatus").textContent="Saved entry",document.getElementById("selectedStatus").classList.add("saved-badge"),showMessage(`Saved for ${t}. You can edit this date again at any time.`),loadSummary()},n.onerror=()=>showMessage("Could not save this entry. Please try again.",!0),n.onabort=()=>{n.error&&showMessage("The save was cancelled because of a storage error.",!0)}}function clearCurrentEntry(){confirm("Clear the fields in this form? This does not delete the saved entry until you save over it.")&&(document.getElementById("journalForm").reset(),document.getElementById("intensityValue").value="50",document.getElementById("helpfulnessValue").value="50",document.querySelectorAll("#entryDistortions input").forEach(e=>e.checked=!1),showMessage("Form cleared. Save to replace this date's entry."))}function loadDistortions(){if(!db)return;const e=db.transaction(["distortions"],"readonly").objectStore("distortions").getAll();e.onsuccess=()=>renderDistortions(e.result),e.onerror=()=>showMessage("Could not load the distortions library.",!0)}function renderDistortions(e){const t=distortionsRendered?new Set([...document.querySelectorAll("#entryDistortions input:checked")].map(e=>e.value)):new Set(selectedDistortionsForLoad),n=e.sort((e,t)=>e.name.localeCompare(t.name));document.getElementById("entryDistortions").innerHTML=n.length?n.map(e=>`<label class="distortion">\n                <input type="checkbox" value="${escapeHtml(e.id)}" aria-label="Select ${escapeHtml(e.name)}">\n                <span class="distortion-copy"><strong>${escapeHtml(e.name)}</strong><span>${escapeHtml(e.description)}</span></span>\n            </label>`).join(""):'<p class="empty">No distortions yet. Add one in the library.</p>',document.getElementById("distortionLibrary").innerHTML=n.length?n.map(e=>`<div class="distortion">\n                <span class="distortion-copy"><strong>${escapeHtml(e.name)}</strong><span>${escapeHtml(e.description)}</span></span>\n                <span class="distortion-actions">\n                    <button class="btn-light btn-small" type="button" onclick="editDistortion('${escapeHtml(e.id)}')">Edit</button>\n                    <button class="btn-danger btn-small" type="button" onclick="deleteDistortion('${escapeHtml(e.id)}')">Delete</button>\n                </span>\n            </div>`).join(""):'<p class="empty">No distortions in your library.</p>',document.querySelectorAll("#entryDistortions input").forEach(e=>e.checked=t.has(e.value)),distortionsRendered=!0}function addDistortion(e){e.preventDefault();const t=document.getElementById("newDistortionName").value.trim(),n=document.getElementById("newDistortionDescription").value.trim();if(!t||!n)return;const o={id:`custom-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,name:t,description:n},s=db.transaction(["distortions"],"readwrite");s.objectStore("distortions").add(o),s.oncomplete=()=>{document.getElementById("customDistortionForm").reset(),loadDistortions()},s.onerror=()=>showMessage("Could not add this distortion.",!0)}function editDistortion(e){const t=db.transaction(["distortions"],"readonly").objectStore("distortions").get(e);t.onsuccess=()=>{const e=t.result;if(!e)return;const n=prompt("Edit distortion name",e.name);if(null===n)return;const o=prompt("Edit short description",e.description);if(null===o)return;const s=n.trim(),a=o.trim();if(!s||!a)return void showMessage("Distortion name and description cannot be empty.",!0);e.name=s,e.description=a;const i=db.transaction(["distortions"],"readwrite");i.objectStore("distortions").put(e),i.oncomplete=loadDistortions,i.onerror=()=>showMessage("Could not update this distortion.",!0)},t.onerror=()=>showMessage("Could not load this distortion for editing.",!0)}function deleteDistortion(e){const t=db.transaction(["distortions"],"readonly").objectStore("distortions").get(e);t.onsuccess=()=>{const n=t.result;if(!n||!confirm(`Delete "${n.name}" from the distortions library? Existing journal entries will be kept.`))return;const o=db.transaction(["distortions"],"readwrite");o.objectStore("distortions").delete(e),o.oncomplete=loadDistortions,o.onerror=()=>showMessage("Could not delete this distortion.",!0)},t.onerror=()=>showMessage("Could not load this distortion.",!0)}function loadSummary(){if(!db)return;const e=db.transaction(["entries"],"readonly").objectStore("entries").getAll();e.onsuccess=()=>{const t=e.result.sort((e,t)=>t.date.localeCompare(e.date));document.getElementById("entryCount").textContent=t.length;document.getElementById("historyList").innerHTML=t.length?t.map(e=>`<div class="history-item">\n                    <span>${escapeHtml(new Date(`${e.date}T12:00:00`).toLocaleDateString(void 0,{year:"numeric",month:"short",day:"numeric"}))}</span>\n                    <button class="btn-light btn-small" type="button" onclick="openHistoryDate('${escapeHtml(e.date)}')">Review / edit</button>\n                </div>`).join(""):'<p class="empty">No entries yet. Start with today, or choose another date above.</p>'},e.onerror=()=>showMessage("Could not load your journal history.",!0)}function openHistoryDate(e){confirmLeaveEntry()&&(document.getElementById("entryDate").value=e,loadEntry(),window.scrollTo({top:0,behavior:"smooth"}))}databaseRequest.onupgradeneeded=e=>{const t=e.target.result;if(t.objectStoreNames.contains("entries")||t.createObjectStore("entries",{keyPath:"date"}),!t.objectStoreNames.contains("distortions")){const e=t.createObjectStore("distortions",{keyPath:"id"});defaultDistortions.forEach(t=>e.add(t))}},databaseRequest.onsuccess=e=>{db=e.target.result,db.onversionchange=()=>{db.close(),showMessage("The journal database changed in another tab. Please reload this page.",!0)},document.getElementById("entryDate").value=localDateString(new Date),loadEntry(),loadSummary(),loadDistortions()},databaseRequest.onerror=()=>{showMessage("Could not open the local journal database. Please check that browser storage is enabled.",!0)}</script>
+</body>
+</html>
