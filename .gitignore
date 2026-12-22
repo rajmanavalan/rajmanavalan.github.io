@@ -4,3 +4,10 @@ cleanO.html
 deviceO.html
 sterlingO.html
 cbtO.html
+node_modules/
+protected.html
+protectedbcmadv2026.html
+package-lock.json
+package.json
+obfuscate.js
+.DS_Store
