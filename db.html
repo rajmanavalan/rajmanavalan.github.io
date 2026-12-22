@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>IndexedDB Manager</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin:0; background:#f4f4f4; }
+    .container { max-width:600px; margin:auto; padding:20px; }
+    h1 { text-align:center; color:#0b6fa4; }
+    ul { list-style:none; padding:0; }
+    li { background:white; margin:8px 0; padding:12px; border-radius:6px; 
+         display:flex; justify-content:space-between; align-items:center;
+         box-shadow:0 2px 4px rgba(0,0,0,0.1); }
+    button { background:#d9534f; color:white; border:none; padding:6px 10px; 
+             border-radius:4px; cursor:pointer; }
+    button:hover { background:#b52b27; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🗄 IndexedDB Manager</h1>
+    <ul id="dbList"></ul>
+  </div>
+
+  <script>
+    async function listDatabases() {
+      const listElement = document.getElementById("dbList");
+      listElement.innerHTML = "";
+
+      if (!indexedDB.databases) {
+        listElement.innerHTML = "<li>⚠ Your browser does not support listing databases.</li>";
+        return;
+      }
+
+      const dbs = await indexedDB.databases();
+      if (dbs.length === 0) {
+        listElement.innerHTML = "<li>No IndexedDB databases found</li>";
+        return;
+      }
+
+      dbs.forEach(dbInfo => {
+        const li = document.createElement("li");
+        li.innerHTML = `
+          <span><strong>${dbInfo.name}</strong> (version: ${dbInfo.version})</span>
+          <button onclick="deleteDatabase('${dbInfo.name}')">Delete</button>
+        `;
+        listElement.appendChild(li);
+      });
+    }
+
+    function deleteDatabase(name) {
+      if (!confirm(`⚠ Delete the entire database "${name}"?`)) return;
+      const req = indexedDB.deleteDatabase(name);
+      req.onsuccess = () => { alert(`✅ Database "${name}" deleted`); listDatabases(); };
+      req.onerror = () => { alert(`❌ Failed to delete database "${name}"`); };
+    }
+
+    // Load list on page load
+    listDatabases();
+  </script>
+</body>
+</html>
