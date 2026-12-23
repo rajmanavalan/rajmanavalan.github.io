@@ -11,3 +11,5 @@ package-lock.json
 package.json
 obfuscate.js
 .DS_Store
+error.log
+.DS_Store
